@@ -1,0 +1,9 @@
+[tools]
+go = "1.27"
+golangci-lint = "2.15.0"
+sqlc = "1.31.1"
+buf = "1.76.0"
+protoc-gen-go = "1.36.12"
+protoc-gen-go-grpc = "1.6.2"
+"go:github.com/pressly/goose/v3/cmd/goose" = "3.30.2"
+"go:golang.org/x/tools/cmd/deadcode" = "0.53.0"
