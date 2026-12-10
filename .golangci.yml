@@ -77,11 +77,18 @@ linters:
 
     rowserrcheck:
       packages:
-        - database/sql
+        - github.com/jackc/pgx/v5
 
     nolintlint:
       require-explanation: true
       require-specific: true
+
+  exclusions:
+    rules:
+      # allow shadow declarations of "err"
+      - linters:
+          - govet
+        text: 'shadow: declaration of "err" shadows declaration at'
 
 
 formatters:
