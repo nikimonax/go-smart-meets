@@ -8,5 +8,5 @@ import (
 
 type Context struct {
 	context.Context
-	C *client.Client
+	*client.Client
 }

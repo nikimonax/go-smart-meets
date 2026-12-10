@@ -8,6 +8,7 @@ type Options struct {
 	Config string `short:"c" type:"existingfile" help:"config file path"`
 
 	Register Register `cmd:"" help:"register new user"`
+	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 
 	// TODO
 	// Retry

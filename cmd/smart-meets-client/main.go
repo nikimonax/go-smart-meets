@@ -41,7 +41,9 @@ func main() {
 
 	defer cancel()
 
-	if err := kctx.Run(&cli.Context{Context: ctx, C: c}); err != nil {
+	ctx = &cli.Context{Context: ctx, Client: c}
+
+	if err := kctx.Run(ctx); err != nil {
 		kctx.FatalIfErrorf(err)
 	}
 }
