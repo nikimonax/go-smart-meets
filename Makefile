@@ -34,6 +34,7 @@ all: build
 .PHONY: lint
 lint: _check_golangci_lint_cmd _check_buf_cmd
 	golangci-lint run
+	sqlc compile
 	buf lint
 
 .PHONY: fmt format
@@ -106,6 +107,7 @@ run-server run-client: run-%: $(BIN_DIR)/smart-meets-%
 
 .PHONY: gen generate
 gen generate: _check_buf_cmd
+	sqlc generate
 	buf generate
 
 # ========== checks ========== #

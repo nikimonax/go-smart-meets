@@ -1,0 +1,65 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "internal/impl/database/migrations"
+    queries: "internal/impl/database/queries"
+    gen:
+      go:
+        package: "generated"
+        out: "internal/impl/database/generated"
+        sql_package: "pgx/v5"
+        overrides:
+          # users
+          - column: "users.id"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "UserID"
+          # uploads
+          - column: "uploads.id"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "UploadID"
+          - column: "uploads.object_key"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "ObjectKey"
+          - column: "uploads.status"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "UploadStatus"
+          - column: "uploads.created_by"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "UserID"
+              pointer: true
+          # objects
+          - column: "objects.key"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "ObjectKey"
+          # meetings
+          - column: "meetings.id"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "MeetingID"
+          - column: "meetings.status"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "MeetingStatus"
+          - column: "meetings.created_by"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "UserID"
+          # meeting attachments
+          - column: "meeting_attachments.meeting_id"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "MeetingID"
+          - column: "meeting_attachments.kind"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "AttachmentKind"
+          - column: "meeting_attachments.object_key"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "ObjectKey"
