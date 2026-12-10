@@ -2,46 +2,41 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/alecthomas/kong"
-	"github.com/knadh/koanf/parsers/yaml"
-	"github.com/knadh/koanf/providers/file"
-	"github.com/knadh/koanf/v2"
+	"github.com/joho/godotenv"
 
 	"github.com/nikimonax/go-smart-meets/internal/server"
 	"github.com/nikimonax/go-smart-meets/internal/server/config"
 )
 
 var options struct {
-	Config string `short:"c" default:"config.yaml" help:"config file path"`
+	Config string `short:"c" env:"SMART_MEETS_CONFIG" default:"config.yaml" type:"existingfile" help:"config file path"`
+	// TODO: migrate command
+	// TODO: version command
 }
 
-var k = koanf.New(".")
-
 func main() {
-	kong.Parse(
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		log.Fatalf("failed load env: %v\n", err)
+	}
+
+	kctx := kong.Parse(
 		&options,
 		kong.UsageOnError(),
 	)
 
-	if err := k.Load(file.Provider(options.Config), yaml.Parser()); err != nil {
-		log.Fatalf("error loading config: %v\n", err)
+	cfg, err := config.LoadConfig(options.Config)
+
+	if err != nil {
+		kctx.FatalIfErrorf(err)
 	}
 
-	var cfg config.Config
-
-	if err := k.Unmarshal("", &cfg); err != nil {
-		log.Fatalf("error parsing config: %v\n", err)
-	}
-
-	if err := cfg.Validate(); err != nil {
-		log.Fatalf("bad config: %v\n", err)
-	}
-
-	app := server.New(&cfg)
+	app := server.New(cfg)
 
 	if err := app.Err(); err != nil {
-		log.Fatalf("failed init app: %v\n", err)
+		kctx.FatalIfErrorf(err)
 	}
 
 	app.Run()
