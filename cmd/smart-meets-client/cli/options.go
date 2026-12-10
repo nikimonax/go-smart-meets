@@ -1,0 +1,29 @@
+package cli
+
+import (
+	"github.com/nikimonax/go-smart-meets/internal/client/config"
+)
+
+type Options struct {
+	Config string `short:"c" type:"existingfile" help:"config file path"`
+
+	Register Register `cmd:"" help:"register new user"`
+
+	// TODO
+	// Retry
+	// Delete
+}
+
+func (opts *Options) LoadConfig() (*config.Config, error) {
+	if opts.Config != "" {
+		return config.LoadConfig(opts.Config)
+	}
+
+	filePath, err := config.DefaultConfigLocation()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return config.EnsureConfig(filePath)
+}

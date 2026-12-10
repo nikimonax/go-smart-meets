@@ -1,0 +1,47 @@
+package main
+
+import (
+	"context"
+	"os/signal"
+	"syscall"
+
+	"github.com/alecthomas/kong"
+
+	"github.com/nikimonax/go-smart-meets/cmd/smart-meets-client/cli"
+	"github.com/nikimonax/go-smart-meets/internal/client"
+)
+
+func main() {
+	var opts cli.Options
+
+	kctx := kong.Parse(
+		&opts,
+		kong.UsageOnError(),
+	)
+
+	cfg, err := opts.LoadConfig()
+
+	if err != nil {
+		kctx.FatalIfErrorf(err)
+	}
+
+	c, err := client.New(cfg)
+
+	if err != nil {
+		kctx.FatalIfErrorf(err)
+	}
+
+	defer func() { _ = c.Close() }()
+
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		syscall.SIGINT,
+		syscall.SIGTERM,
+	)
+
+	defer cancel()
+
+	if err := kctx.Run(&cli.Context{Context: ctx, C: c}); err != nil {
+		kctx.FatalIfErrorf(err)
+	}
+}
