@@ -2,11 +2,13 @@ package service
 
 import (
 	"context"
+	"uuid"
 
 	"google.golang.org/grpc"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
+	"github.com/nikimonax/go-smart-meets/internal/domain"
 	userv1 "github.com/nikimonax/go-smart-meets/internal/impl/service/generated/user/v1"
 )
 
@@ -54,14 +56,22 @@ type UserClient struct {
 	service userv1.UserServiceClient
 }
 
-func (client *UserClient) Register(ctx context.Context, username, password string) error {
+func (client *UserClient) Register(
+	ctx context.Context,
+	username, password string,
+) (domain.UserID, error) {
 	req := userv1.RegisterRequest_builder{
 		Username: username,
 		Password: password,
 	}.Build()
 
-	_, err := client.service.Register(ctx, req)
-	return err
+	resp, err := client.service.Register(ctx, req)
+
+	if err != nil {
+		return uuid.Nil(), nil
+	}
+
+	return uuid.Parse(resp.GetUserId())
 }
 
 func NewUserClient(cc grpc.ClientConnInterface) *UserClient {

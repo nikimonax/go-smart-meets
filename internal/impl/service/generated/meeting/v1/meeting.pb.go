@@ -22,8 +22,8 @@ const (
 
 type FileMetadata struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_FileName       string                 `protobuf:"bytes,1,opt,name=file_name,json=fileName,proto3"`
-	xxx_hidden_MimeType       string                 `protobuf:"bytes,2,opt,name=mime_type,json=mimeType,proto3"`
+	xxx_hidden_MimeType       string                 `protobuf:"bytes,1,opt,name=mime_type,json=mimeType,proto3"`
+	xxx_hidden_FileName       *string                `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3,oneof"`
 	xxx_hidden_ChecksumSha256 *string                `protobuf:"bytes,3,opt,name=checksum_sha256,json=checksumSha256,proto3,oneof"`
 	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
 	XXX_presence              [1]uint32
@@ -56,16 +56,19 @@ func (x *FileMetadata) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *FileMetadata) GetFileName() string {
+func (x *FileMetadata) GetMimeType() string {
 	if x != nil {
-		return x.xxx_hidden_FileName
+		return x.xxx_hidden_MimeType
 	}
 	return ""
 }
 
-func (x *FileMetadata) GetMimeType() string {
+func (x *FileMetadata) GetFileName() string {
 	if x != nil {
-		return x.xxx_hidden_MimeType
+		if x.xxx_hidden_FileName != nil {
+			return *x.xxx_hidden_FileName
+		}
+		return ""
 	}
 	return ""
 }
@@ -80,12 +83,13 @@ func (x *FileMetadata) GetChecksumSha256() string {
 	return ""
 }
 
-func (x *FileMetadata) SetFileName(v string) {
-	x.xxx_hidden_FileName = v
-}
-
 func (x *FileMetadata) SetMimeType(v string) {
 	x.xxx_hidden_MimeType = v
+}
+
+func (x *FileMetadata) SetFileName(v string) {
+	x.xxx_hidden_FileName = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 3)
 }
 
 func (x *FileMetadata) SetChecksumSha256(v string) {
@@ -93,11 +97,23 @@ func (x *FileMetadata) SetChecksumSha256(v string) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 3)
 }
 
+func (x *FileMetadata) HasFileName() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
 func (x *FileMetadata) HasChecksumSha256() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *FileMetadata) ClearFileName() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_FileName = nil
 }
 
 func (x *FileMetadata) ClearChecksumSha256() {
@@ -108,8 +124,8 @@ func (x *FileMetadata) ClearChecksumSha256() {
 type FileMetadata_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	FileName       string
 	MimeType       string
+	FileName       *string
 	ChecksumSha256 *string
 }
 
@@ -117,8 +133,11 @@ func (b0 FileMetadata_builder) Build() *FileMetadata {
 	m0 := &FileMetadata{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_FileName = b.FileName
 	x.xxx_hidden_MimeType = b.MimeType
+	if b.FileName != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 3)
+		x.xxx_hidden_FileName = b.FileName
+	}
 	if b.ChecksumSha256 != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 3)
 		x.xxx_hidden_ChecksumSha256 = b.ChecksumSha256
@@ -358,11 +377,13 @@ var File_meeting_v1_meeting_proto protoreflect.FileDescriptor
 const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"\n" +
 	"\x18meeting/v1/meeting.proto\x12\n" +
-	"meeting.v1\"\x8a\x01\n" +
+	"meeting.v1\"\x9d\x01\n" +
 	"\fFileMetadata\x12\x1b\n" +
-	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x1b\n" +
-	"\tmime_type\x18\x02 \x01(\tR\bmimeType\x12,\n" +
-	"\x0fchecksum_sha256\x18\x03 \x01(\tH\x00R\x0echecksumSha256\x88\x01\x01B\x12\n" +
+	"\tmime_type\x18\x01 \x01(\tR\bmimeType\x12 \n" +
+	"\tfile_name\x18\x02 \x01(\tH\x00R\bfileName\x88\x01\x01\x12,\n" +
+	"\x0fchecksum_sha256\x18\x03 \x01(\tH\x01R\x0echecksumSha256\x88\x01\x01B\f\n" +
+	"\n" +
+	"_file_nameB\x12\n" +
 	"\x10_checksum_sha256\"o\n" +
 	"\x12UploadAudioRequest\x126\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x18.meeting.v1.FileMetadataH\x00R\bmetadata\x12\x16\n" +
