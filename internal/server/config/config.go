@@ -4,32 +4,30 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/nikimonax/go-smart-meets/internal/server/global"
+	"github.com/knadh/koanf/parsers/yaml"
+	"github.com/knadh/koanf/providers/file"
+	"github.com/knadh/koanf/providers/structs"
+
+	"github.com/nikimonax/go-smart-meets/internal/shared/koanf"
+	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
 )
 
-var _ fmt.Stringer = (*ListenConfig)(nil)
-
 type ListenConfig struct {
-	Host string `validate:"required,hostname_rfc1123|ip"`
-	Port int    `validate:"required,port"`
+	Host string `koanf:"host" validate:"required,hostname_rfc1123|ip"`
+	Port int    `koanf:"port" validate:"required,port"`
 }
 
-// String implements [fmt.Stringer].
-func (cfg *ListenConfig) String() string {
+func (cfg *ListenConfig) Address() string {
 	return fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 }
 
-type HTTPConfig struct {
-	Listen ListenConfig
-}
-
 type DatabaseConfig struct {
-	Host    string `validate:"required,hostname_rfc1123|ip"`
-	Port    int    `validate:"required,port"`
-	User    string
-	Pass    string
-	Name    string `validate:"required"`
-	Migrate bool
+	Host    string `koanf:"host"    validate:"required,hostname_rfc1123|ip"`
+	Port    int    `koanf:"port"    validate:"required,port"`
+	User    string `koanf:"user"`
+	Pass    string `koanf:"pass"`
+	Name    string `koanf:"name"    validate:"required"`
+	Migrate bool   `koanf:"migrate"`
 }
 
 func (cfg *DatabaseConfig) URL() *url.URL {
@@ -53,10 +51,48 @@ func (cfg *DatabaseConfig) URL() *url.URL {
 }
 
 type Config struct {
-	HTTP     HTTPConfig
-	Database DatabaseConfig
+	HTTP     ListenConfig   `koanf:"http"`
+	GRPC     ListenConfig   `koanf:"grpc"`
+	Database DatabaseConfig `koanf:"database"`
 }
 
 func (cfg *Config) Validate() error {
-	return global.Validate.Struct(cfg)
+	return validate.Struct(cfg)
+}
+
+func NewDefaultConfig() *Config {
+	return &Config{
+		HTTP: ListenConfig{
+			Host: "localhost",
+			Port: 8080,
+		},
+		GRPC: ListenConfig{
+			Host: "localhost",
+			Port: 8081,
+		},
+	}
+}
+
+func LoadConfig(filePath string) (*Config, error) {
+	k := koanf.New(".")
+
+	if err := k.Load(structs.Provider(NewDefaultConfig(), "koanf"), nil); err != nil {
+		return nil, err
+	}
+
+	if err := k.Load(file.Provider(filePath), yaml.Parser()); err != nil {
+		return nil, err
+	}
+
+	var cfg Config
+
+	if err := k.Unmarshal("", &cfg); err != nil {
+		return nil, err
+	}
+
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
 }
