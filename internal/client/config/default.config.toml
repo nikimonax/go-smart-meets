@@ -1,0 +1,6 @@
+[server]
+address = "example.invalid:443"
+
+[server.tls]
+enabled = true
+insecure = false
