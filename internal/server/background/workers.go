@@ -1,8 +1,15 @@
 package background
 
-import "github.com/riverqueue/river"
+import (
+	"github.com/riverqueue/river"
 
-func RegisterWorkers(workers *river.Workers) {
-	// TODO
-	// river.AddWorker(workers, new(SomeWorker))
+	"github.com/nikimonax/go-smart-meets/internal/impl/background/worker"
+)
+
+func RegisterWorkers(workers *river.Workers) error {
+	if err := river.AddWorkerSafely(workers, new(worker.MeetingProcessWorker)); err != nil {
+		return err
+	}
+
+	return nil
 }
