@@ -1,15 +1,27 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/providers/structs"
 
 	"github.com/nikimonax/go-smart-meets/internal/shared/koanf"
 	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
+)
+
+const (
+	// TODO: take from metadata
+	AppID = "go-smart-meets"
+
+	DefaultS3Region = "us-east-1"
+	DefaultS3Bucket = "go-smart-meets"
 )
 
 type ListenConfig struct {
@@ -50,10 +62,38 @@ func (cfg *DatabaseConfig) URL() *url.URL {
 
 }
 
+type S3Config struct {
+	BaseURL      string `koanf:"base_url"       validate:"required,http_url"`
+	AccessKey    string `koanf:"access_key"`
+	SecretKey    string `koanf:"secret_key"`
+	Region       string `koanf:"region"         validate:"required"`
+	Bucket       string `koanf:"bucket"         validate:"required"`
+	UsePathStyle bool   `koanf:"use_path_style"`
+}
+
+func (cfg *S3Config) ToAWS() (aws.Config, error) {
+	var loadOpts = [](func(*config.LoadOptions) error){
+		config.WithAppID(AppID),
+		config.WithBaseEndpoint(cfg.BaseURL),
+	}
+
+	if cfg.Region != "" {
+		loadOpts = append(loadOpts, config.WithRegion(cfg.Region))
+	}
+
+	if cfg.AccessKey != "" && cfg.SecretKey != "" {
+		creds := credentials.NewStaticCredentialsProvider(cfg.AccessKey, cfg.SecretKey, "")
+		loadOpts = append(loadOpts, config.WithCredentialsProvider(creds))
+	}
+
+	return config.LoadDefaultConfig(context.Background(), loadOpts...)
+}
+
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
 	Database DatabaseConfig `koanf:"database"`
+	S3       S3Config       `koanf:"s3"`
 }
 
 func (cfg *Config) Validate() error {
@@ -69,6 +109,10 @@ func NewDefaultConfig() *Config {
 		GRPC: ListenConfig{
 			Host: "localhost",
 			Port: 8081,
+		},
+		S3: S3Config{
+			Region: DefaultS3Region,
+			Bucket: DefaultS3Bucket,
 		},
 	}
 }
