@@ -1,0 +1,23 @@
+http:  
+  host: localhost
+  port: 8080
+
+grpc:
+  host: localhost
+  port: 8081
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  pass: postgres
+  name: postgres
+  migrate: true
+
+s3:
+  base_url: http://localhost:9000
+  access_key: rustfsadmin
+  secret_key: rustfsadmin
+  region: us-east-1 
+  bucket: go-smart-meets
+  use_path_style: true
