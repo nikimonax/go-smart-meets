@@ -28,6 +28,7 @@ func New(cfg *config.Config) *fx.App {
 		fx.Supply(logger),
 		module.CoreModule(),
 		module.DatabaseModule(),
+		module.ObjectStorageModule(),
 		module.QueueModule(),
 		module.QueueUIModule(),
 		module.UseCaseModule(),
