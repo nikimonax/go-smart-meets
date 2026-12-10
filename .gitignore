@@ -1,2 +1,7 @@
-.env
+.vscode
+__pycache__
+
 bin
+
+server.config.yaml
+.env
