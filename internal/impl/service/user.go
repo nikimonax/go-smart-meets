@@ -7,20 +7,20 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
-	"github.com/nikimonax/go-smart-meets/internal/impl/service/generated"
+	userv1 "github.com/nikimonax/go-smart-meets/internal/impl/service/generated/user/v1"
 )
 
 type UserService struct {
-	generated.UnimplementedUserServiceServer
+	userv1.UnimplementedUserServiceServer
 
 	register *usecase.RegisterUserUseCase
 }
 
-// Register implements [generated.UserServiceServer].
+// Register implements [userv1.UserServiceServer].
 func (service *UserService) Register(
 	ctx context.Context,
-	req *generated.RegisterRequest,
-) (*generated.RegisterResponse, error) {
+	req *userv1.RegisterRequest,
+) (*userv1.RegisterResponse, error) {
 	res, err := service.register.Execute(ctx, dto.RegisterUser{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
@@ -30,16 +30,16 @@ func (service *UserService) Register(
 		return nil, err
 	}
 
-	return generated.RegisterResponse_builder{
+	return userv1.RegisterResponse_builder{
 		UserId: res.UserID.String(),
 	}.Build(), nil
 }
 
 func (service *UserService) AttachTo(registrar grpc.ServiceRegistrar) {
-	generated.RegisterUserServiceServer(registrar, service)
+	userv1.RegisterUserServiceServer(registrar, service)
 }
 
-var _ generated.UserServiceServer = (*UserService)(nil)
+var _ userv1.UserServiceServer = (*UserService)(nil)
 
 func NewUserService(
 	register *usecase.RegisterUserUseCase,
@@ -51,11 +51,11 @@ func NewUserService(
 }
 
 type UserClient struct {
-	service generated.UserServiceClient
+	service userv1.UserServiceClient
 }
 
 func (client *UserClient) Register(ctx context.Context, username, password string) error {
-	req := generated.RegisterRequest_builder{
+	req := userv1.RegisterRequest_builder{
 		Username: username,
 		Password: password,
 	}.Build()
@@ -65,5 +65,5 @@ func (client *UserClient) Register(ctx context.Context, username, password strin
 }
 
 func NewUserClient(cc grpc.ClientConnInterface) *UserClient {
-	return &UserClient{service: generated.NewUserServiceClient(cc)}
+	return &UserClient{service: userv1.NewUserServiceClient(cc)}
 }

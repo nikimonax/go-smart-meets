@@ -7,10 +7,8 @@ BIN_DIR  := ./bin
 OUT_DIR  := ./out
 DOCS_DIR := ./docs
 
-
-COV_FILE := $(OUT_DIR)/coverage.out
+COV_FILE      := $(OUT_DIR)/coverage.out
 COV_FILE_HTML := $(OUT_DIR)/coverage.html
-
 
 GOOSE_DBSTRING := "postgres://$(DATABASE_USER):$(DATABASE_PASS)@$(DATABASE_HOST):$(DATABASE_PORT)/$(DATABASE_NAME)?sslmode=disable"
 GOOSE_MIGRATION_DIR := internal/impl/database/migrations
@@ -34,13 +32,14 @@ all: build
 # ========== Command ========== #
 
 .PHONY: lint
-lint: _check_golangci_lint_cmd _check_protolint_cmd
+lint: _check_golangci_lint_cmd _check_buf_cmd
 	golangci-lint run
-	protolint .
+	buf lint
 
 .PHONY: fmt format
-fmt format: _check_golangci_lint_cmd
+fmt format: _check_golangci_lint_cmd _check_buf_cmd
 	golangci-lint fmt
+	buf format -w
 
 .PHONY: test
 test: | $(OUT_DIR)
@@ -75,8 +74,12 @@ river-goose-generate:
 .PHONY: up down logs
 up: EXTRA_ARGS+=-d
 logs: EXTRA_ARGS+=-f
-up down logs:
+up down logs pull:
 	docker compose $@ $(EXTRA_ARGS)
+
+.PHONY: clean-volume
+clean-volume:
+	docker volume rm $$(docker volume ls -f name="$${PWD##*/}" -q)
 
 .PHONY: clean
 clean:
@@ -89,14 +92,21 @@ $(BIN_DIR) $(OUT_DIR) $(DOCS_DIR):
 # ========== Compile ========== #
 
 .PHONY: build
-build: $(BIN_DIR)/smart-meets-server
+build: $(BIN_DIR)/smart-meets-server $(BIN_DIR)/smart-meets-client
 
-$(BIN_DIR)/smart-meets-server: $(BIN_DIR)/%: cmd/% .FORCE
+$(BIN_DIR)/smart-meets-server \
+$(BIN_DIR)/smart-meets-client: $(BIN_DIR)/%: cmd/% .FORCE
 	go build -o $@ ./$<
 
 .PHONY: run-server
-run-server: $(BIN_DIR)/smart-meets-server
+run-server run-client: run-%: $(BIN_DIR)/smart-meets-%
 	./$< $(EXTRA_ARGS)
+
+# ========== Generate ========== #
+
+.PHONY: gen generate
+gen generate: _check_buf_cmd
+	buf generate
 
 # ========== checks ========== #
 
@@ -116,11 +126,27 @@ _check_goose_cmd:
 		exit 1; \
 	fi
 
+# https://buf.build/docs/cli/installation/
+.PHONY: _check_buf_cmd
+_check_buf_cmd: _check_protoc_gen_go_cmd _check_protoc_gen_go_grpc_cmd
+	@if ! command -v buf $&> /dev/null; then \
+		echo "[ERROR]: command 'buf' not found"; \
+		echo "install using \"go install github.com/bufbuild/buf/cmd/buf@latest\""; \
+		exit 1; \
+	fi
 
-.PHONY: _check_protolint_cmd
-_check_protolint_cmd:
-	@if ! command -v protolint $&> /dev/null; then \
-		echo "[ERROR]: command 'protolint' not found"; \
-		echo "install using \"go install github.com/yoheimuta/protolint/cmd/protolint@latest\""; \
+.PHONY: _check_protoc_gen_go_cmd
+_check_protoc_gen_go_cmd:
+	@if ! command -v protoc-gen-go $&> /dev/null; then \
+		echo "[ERROR]: command 'protoc-gen-go' not found"; \
+		echo "install using \"go install google.golang.org/protobuf/cmd/protoc-gen-go@latest\""; \
+		exit 1; \
+	fi
+
+.PHONY: _check_protoc_gen_go_grpc_cmd
+_check_protoc_gen_go_grpc_cmd:
+	@if ! command -v protoc-gen-go-grpc $&> /dev/null; then \
+		echo "[ERROR]: command 'protoc-gen-go-grpc' not found"; \
+		echo "install using \"go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest\""; \
 		exit 1; \
 	fi

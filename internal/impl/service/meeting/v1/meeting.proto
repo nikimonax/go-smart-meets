@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package meeting.v1;
+
+message FileMetadata {
+  string file_name = 1;
+  string mime_type = 2;
+
+  optional string checksum_sha256 = 3;
+}
+
+message UploadAudioRequest {
+  oneof payload {
+    FileMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message UploadAudioResponse {
+  string meeting_id = 1;
+}
+
+service MeetingService {
+  rpc UploadAudio(stream UploadAudioRequest) returns (UploadAudioResponse);
+}
