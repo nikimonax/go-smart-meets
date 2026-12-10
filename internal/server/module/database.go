@@ -35,9 +35,23 @@ func providePgxPool(
 
 func registerPgxPoolPing(
 	lc fx.Lifecycle,
+	logger *slog.Logger,
+	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) {
-	lc.Append(fx.StartHook(pool.Ping))
+	lc.Append(fx.StartHook(func(ctx context.Context) error {
+		if err := pool.Ping(ctx); err != nil {
+			return err
+		}
+
+		logger.Info(
+			"database connected",
+			"module", "database",
+			"url", cfg.Database.URL().Redacted(),
+		)
+
+		return nil
+	}))
 }
 
 func registerPgxPoolClose(
@@ -49,9 +63,9 @@ func registerPgxPoolClose(
 
 func registerDatabaseMigrate(
 	lc fx.Lifecycle,
+	logger *slog.Logger,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
-	logger *slog.Logger,
 ) {
 	logger = logger.With("module", "database")
 
