@@ -32,6 +32,7 @@ func New(cfg *config.Config) *fx.App {
 		module.QueueUIModule(),
 		module.UseCaseModule(),
 		module.HTTPModule(),
+		module.GrpcModule(),
 		fx.WithLogger(logging.NewFxLogger),
 	)
 }
