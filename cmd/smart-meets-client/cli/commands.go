@@ -1,9 +1,14 @@
 package cli
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
 	"os"
+	"path/filepath"
 
 	"golang.org/x/term"
 )
@@ -29,12 +34,63 @@ func (cmd *Register) Run(ctx *Context) error {
 		return errors.New("password is empty")
 	}
 
-	return ctx.C.User().Register(ctx, cmd.Username, password)
+	userID, err := ctx.User().Register(ctx, cmd.Username, password)
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(userID)
+
+	return nil
 }
 
-// Load struct {
-// 	Path string `arg:"" type:"existingfile" help:"audio file to process"`
-// } `cmd:"" help:"load meeting audio file to the server"`
+type Load struct {
+	Path string `arg:"" type:"existingfile" help:"audio file to process"`
+}
+
+func (cmd *Load) Run(ctx *Context) (err error) {
+	ext := filepath.Ext(cmd.Path)
+	mimeType := mime.TypeByExtension(ext)
+
+	if mimeType == "" {
+		return fmt.Errorf("unknown file format '%s'", ext)
+	}
+
+	file, err := os.OpenFile(cmd.Path, os.O_RDONLY, 0)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, file.Close()) }()
+
+	hasher := sha256.New()
+	if _, err := io.Copy(hasher, file); err != nil {
+		return err
+	}
+
+	checksum := hex.EncodeToString(hasher.Sum(nil))
+
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+
+	meetingID, err := ctx.Meeting().UploadAudio(
+		ctx,
+		mimeType,
+		file,
+		&checksum,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(meetingID)
+
+	return nil
+}
 
 // List struct {
 // } `cmd:"" help:"list all meetings"`
