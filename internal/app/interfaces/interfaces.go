@@ -3,6 +3,7 @@ package interfaces
 import (
 	"context"
 
+	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -12,7 +13,38 @@ type PasswordSecurity interface {
 	Verify(password, passwordHash string) (bool, error)
 }
 
+type ObjectStorage interface {
+	Upload(ctx context.Context, params *dto.ObjectUploadParams) (*dto.ObjectUploadResult, error)
+	// Download(ctx context.Context, url domain.FileURL) (io.ReadCloser, error)
+	// Delete(ctx context.Context, url domain.FileURL) error
+}
+
 type UserRepository interface {
 	Add(ctx context.Context, user *domain.User) error
 	Get(ctx context.Context, id domain.UserID) (*domain.User, error)
+}
+
+type UploadRepository interface {
+	Add(ctx context.Context, upload *domain.ObjectUpload) error
+	Get(ctx context.Context, id domain.UploadID) (*domain.ObjectUpload, error)
+	Save(ctx context.Context, upload *domain.ObjectUpload) error
+}
+
+type MeetingRepository interface {
+	Add(ctx context.Context, meeting *domain.Meeting) error
+}
+
+type Background interface {
+	SubmitMeetingProcess(ctx context.Context, params *dto.MeetingProcessParams) error
+}
+
+type Transactional struct {
+	Uploads  UploadRepository
+	Meetings MeetingRepository
+
+	Background Background
+}
+
+type UnitOfWork interface {
+	RunInTx(ctx context.Context, tr func(Transactional) error) error
 }
