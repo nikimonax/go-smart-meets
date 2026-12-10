@@ -1,0 +1,106 @@
+package module
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net"
+
+	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
+	"go.uber.org/fx"
+	"google.golang.org/grpc"
+
+	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
+	"github.com/nikimonax/go-smart-meets/internal/impl/service"
+	"github.com/nikimonax/go-smart-meets/internal/lib/fxutil"
+	"github.com/nikimonax/go-smart-meets/internal/server/config"
+)
+
+type grpcServerAdapter struct {
+	wrapped *grpc.Server
+}
+
+// Serve implements [server].
+func (adapter *grpcServerAdapter) Serve(l net.Listener) error {
+	err := adapter.wrapped.Serve(l)
+
+	if errors.Is(err, grpc.ErrServerStopped) {
+		return nil
+	}
+
+	return err
+}
+
+// Shutdown implements [server].
+func (adapter *grpcServerAdapter) Shutdown(_ context.Context) error {
+	adapter.wrapped.GracefulStop()
+	return nil
+}
+
+var _ fxutil.Server = (*grpcServerAdapter)(nil)
+
+func GrpcModule() fx.Option {
+	return fx.Module(
+		"grpc",
+		fx.Provide(
+			provideGrpcServer,
+			fx.Private,
+		),
+		fx.Decorate(
+			setupGrpcServer,
+		),
+		fx.Invoke(
+			registerGrpcServerLifecycle,
+		),
+	)
+}
+
+// https://github.com/grpc-ecosystem/go-grpc-middleware/blob/main/interceptors/logging/examples/slog/example_test.go
+func interceptorLogger(l *slog.Logger) logging.Logger {
+	return logging.LoggerFunc(func(
+		ctx context.Context,
+		lvl logging.Level,
+		msg string,
+		fields ...any,
+	) {
+		l.Log(ctx, slog.Level(lvl), msg, fields...)
+	})
+}
+
+func provideGrpcServer(
+	logger *slog.Logger,
+) *grpc.Server {
+	return grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			logging.UnaryServerInterceptor(
+				interceptorLogger(logger.With("module", "grpc")),
+			),
+		),
+	)
+}
+
+func setupGrpcServer(
+	server *grpc.Server,
+	register *usecase.RegisterUserUseCase,
+) *grpc.Server {
+	service.NewUserService(register).AttachTo(server)
+	return server
+}
+
+func registerGrpcServerLifecycle(
+	lc fx.Lifecycle,
+	shutdowner fx.Shutdowner,
+	logger *slog.Logger,
+	cfg *config.Config,
+	srv *grpc.Server,
+) {
+	fxutil.RegisterServerLifecycle(
+		lc, shutdowner,
+		&grpcServerAdapter{wrapped: srv},
+		fxutil.ServerConfig{
+			Logger:  logger.With("module", "grpc"),
+			Network: "tcp",
+			Address: cfg.GRPC.Address(),
+		},
+	)
+}
