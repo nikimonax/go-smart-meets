@@ -49,3 +49,21 @@ func NewUserService(
 		register: register,
 	}
 }
+
+type UserClient struct {
+	service generated.UserServiceClient
+}
+
+func (client *UserClient) Register(ctx context.Context, username, password string) error {
+	req := generated.RegisterRequest_builder{
+		Username: username,
+		Password: password,
+	}.Build()
+
+	_, err := client.service.Register(ctx, req)
+	return err
+}
+
+func NewUserClient(cc grpc.ClientConnInterface) *UserClient {
+	return &UserClient{service: generated.NewUserServiceClient(cc)}
+}
