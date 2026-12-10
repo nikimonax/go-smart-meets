@@ -34,6 +34,7 @@ all: build
 .PHONY: lint
 lint: _check_golangci_lint_cmd _check_buf_cmd
 	golangci-lint run
+	deadcode ./...
 	sqlc compile
 	buf lint
 
