@@ -10,7 +10,8 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"go.uber.org/fx"
 
-	"github.com/nikimonax/go-smart-meets/internal/server/background"
+	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
+	"github.com/nikimonax/go-smart-meets/internal/impl/background/worker"
 )
 
 // depends on database module
@@ -21,8 +22,10 @@ func QueueModule() fx.Option {
 			provideRiverWorkers,
 			provideRiverClient,
 		),
+		fx.Decorate(
+			setupRiverWorkers,
+		),
 		fx.Invoke(
-			background.RegisterWorkers,
 			registerRiverClientLifecycle,
 		),
 	)
@@ -47,6 +50,17 @@ func provideRiverClient(
 		),
 		Workers: workers,
 	})
+}
+
+func setupRiverWorkers(
+	workers *river.Workers,
+	transcribe *usecase.TranscribeMeetingUseCase,
+) (*river.Workers, error) {
+	if err := worker.NewMeetingProcessWorker(transcribe).AttachTo(workers); err != nil {
+		return nil, err
+	}
+
+	return workers, nil
 }
 
 func registerRiverClientLifecycle(

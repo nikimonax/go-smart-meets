@@ -33,6 +33,21 @@ func (cfg *ListenConfig) Address() string {
 	return fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 }
 
+type HTTPClientConfig struct {
+	BaseURL string `koanf:"base_url" validate:"required,http_url"`
+}
+
+func (cfg *HTTPClientConfig) URL() *url.URL {
+	u, err := url.Parse(cfg.BaseURL)
+
+	if err != nil {
+		// BaseURL must be already validated using go-playground/validate
+		panic(err)
+	}
+
+	return u
+}
+
 type DatabaseConfig struct {
 	Host    string `koanf:"host"    validate:"required,hostname_rfc1123|ip"`
 	Port    int    `koanf:"port"    validate:"required,port"`
@@ -63,7 +78,8 @@ func (cfg *DatabaseConfig) URL() *url.URL {
 }
 
 type S3Config struct {
-	BaseURL      string `koanf:"base_url"       validate:"required,http_url"`
+	HTTPClientConfig `koanf:",squash"`
+
 	AccessKey    string `koanf:"access_key"`
 	SecretKey    string `koanf:"secret_key"`
 	Region       string `koanf:"region"         validate:"required"`
@@ -89,11 +105,16 @@ func (cfg *S3Config) ToAWS() (aws.Config, error) {
 	return config.LoadDefaultConfig(context.Background(), loadOpts...)
 }
 
+type WhisperConfig struct {
+	HTTPClientConfig `koanf:",squash"`
+}
+
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
 	Database DatabaseConfig `koanf:"database"`
 	S3       S3Config       `koanf:"s3"`
+	Whisper  WhisperConfig  `koanf:"whisper"`
 }
 
 func (cfg *Config) Validate() error {

@@ -1,6 +1,8 @@
 package module
 
 import (
+	"log/slog"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -26,8 +28,9 @@ func UseCaseModule() fx.Option {
 			fx.Private,
 		),
 		fx.Provide(
-			usecase.NewCreateMeetingUseCase,
 			usecase.NewRegisterUserUseCase,
+			usecase.NewCreateMeetingUseCase,
+			usecase.NewTranscribeMeetingUseCase,
 		),
 	)
 }
@@ -44,6 +47,7 @@ func providePgxUserRepository(pool *pgxpool.Pool) interfaces.UserRepository {
 }
 
 func provideUnitOfWork(
+	logger *slog.Logger,
 	client *river.Client[pgx.Tx],
 	pool *pgxpool.Pool,
 ) interfaces.UnitOfWork {
@@ -52,7 +56,7 @@ func provideUnitOfWork(
 			return repository.NewPgxUploadRepository(tx)
 		},
 		Meetings: func(tx pgx.Tx) interfaces.MeetingRepository {
-			return repository.NewPgxMeetingRepository(tx)
+			return repository.NewPgxMeetingRepository(logger, tx)
 		},
 		Background: func(tx pgx.Tx) interfaces.Background {
 			return background.NewPgxRiverBackground(client, tx)
