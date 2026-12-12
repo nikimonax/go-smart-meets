@@ -108,3 +108,7 @@ func NewMeeting(creator UserID) *Meeting {
 func (meeting *Meeting) SetAudioMetadata(metadata ObjectMetadata) {
 	meeting.Attachments.Audio = &metadata
 }
+
+func (meeting *Meeting) SetTranscriptionMetadata(metadata ObjectMetadata) {
+	meeting.Attachments.Transcription = &metadata
+}

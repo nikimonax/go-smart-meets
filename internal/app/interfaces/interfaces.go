@@ -2,6 +2,7 @@ package interfaces
 
 import (
 	"context"
+	"io"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
@@ -13,9 +14,19 @@ type PasswordSecurity interface {
 	Verify(password, passwordHash string) (bool, error)
 }
 
+type TranscriptionClient interface {
+	Transcribe(ctx context.Context, audio io.Reader) (io.ReadCloser, error)
+}
+
 type ObjectStorage interface {
-	Upload(ctx context.Context, params *dto.ObjectUploadParams) (*dto.ObjectUploadResult, error)
-	// Download(ctx context.Context, url domain.FileURL) (io.ReadCloser, error)
+	Upload(
+		ctx context.Context,
+		params *dto.ObjectUploadParams,
+	) (*dto.ObjectUploadResult, error)
+	Download(
+		ctx context.Context,
+		params *dto.ObjectDownloadParams,
+	) (*dto.ObjectDownloadResult, error)
 	// Delete(ctx context.Context, url domain.FileURL) error
 }
 
@@ -32,6 +43,8 @@ type UploadRepository interface {
 
 type MeetingRepository interface {
 	Add(ctx context.Context, meeting *domain.Meeting) error
+	Get(ctx context.Context, id domain.MeetingID) (*domain.Meeting, error)
+	Save(ctx context.Context, meeting *domain.Meeting) error
 }
 
 type Background interface {

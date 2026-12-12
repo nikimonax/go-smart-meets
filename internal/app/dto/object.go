@@ -17,3 +17,11 @@ type ObjectUploadResult struct {
 	Size   int64
 	SHA256 string
 }
+
+type ObjectDownloadParams struct {
+	Key domain.ObjectKey
+}
+
+type ObjectDownloadResult struct {
+	Body io.ReadCloser
+}
