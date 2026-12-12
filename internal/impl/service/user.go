@@ -68,7 +68,7 @@ func (client *UserClient) Register(
 	resp, err := client.service.Register(ctx, req)
 
 	if err != nil {
-		return uuid.Nil(), nil
+		return uuid.Nil(), err
 	}
 
 	return uuid.Parse(resp.GetUserId())
