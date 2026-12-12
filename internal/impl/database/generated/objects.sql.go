@@ -12,7 +12,7 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
-const insertObject = `-- name: InsertObject :exec
+const upsertObject = `-- name: UpsertObject :exec
 INSERT INTO objects (
 	id,
 	key,
@@ -26,9 +26,10 @@ INSERT INTO objects (
 	$4, -- content_size
 	$5  -- content_sha256
 )
+ON CONFLICT (key) DO NOTHING
 `
 
-type InsertObjectParams struct {
+type UpsertObjectParams struct {
 	ID            pgtype.UUID
 	Key           domain.ObjectKey
 	ContentType   string
@@ -36,8 +37,8 @@ type InsertObjectParams struct {
 	ContentSha256 string
 }
 
-func (q *Queries) InsertObject(ctx context.Context, arg InsertObjectParams) error {
-	_, err := q.db.Exec(ctx, insertObject,
+func (q *Queries) UpsertObject(ctx context.Context, arg UpsertObjectParams) error {
+	_, err := q.db.Exec(ctx, upsertObject,
 		arg.ID,
 		arg.Key,
 		arg.ContentType,

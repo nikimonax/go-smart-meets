@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"log/slog"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -12,6 +13,7 @@ import (
 )
 
 type PgxMeetingRepository struct {
+	logger  *slog.Logger
 	queries *generated.Queries
 }
 
@@ -31,8 +33,62 @@ func (repo *PgxMeetingRepository) Add(
 		return err
 	}
 
-	for kind, metadata := range meeting.Attachments.Iter() {
-		params1 := generated.InsertObjectParams{
+	return repo.upsertAttachments(ctx, meeting.ID, &meeting.Attachments)
+}
+
+// Get implements [interfaces.MeetingRepository].
+func (repo *PgxMeetingRepository) Get(
+	ctx context.Context,
+	id domain.MeetingID,
+) (*domain.Meeting, error) {
+	data, err := repo.queries.SelectMeeting(ctx, id)
+
+	if err != nil {
+		return nil, err
+	}
+
+	meeting := domain.Meeting{
+		ID:        data.ID,
+		Name:      data.Name,
+		CreatedBy: data.CreatedBy,
+		CreatedAt: data.CreatedAt.Time,
+		Status:    data.Status,
+	}
+
+	err = repo.selectAttachments(ctx, meeting.ID, &meeting.Attachments)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &meeting, nil
+}
+
+// Save implements [interfaces.MeetingRepository].
+func (repo *PgxMeetingRepository) Save(
+	ctx context.Context,
+	meeting *domain.Meeting,
+) error {
+	err := repo.queries.UpdateMeeting(ctx, generated.UpdateMeetingParams{
+		ID:     meeting.ID,
+		Name:   meeting.Name,
+		Status: meeting.Status,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	return repo.upsertAttachments(ctx, meeting.ID, &meeting.Attachments)
+}
+
+func (repo *PgxMeetingRepository) upsertAttachments(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+	attachments *domain.MeetingAttachments,
+) error {
+	for kind, metadata := range attachments.Iter() {
+		params1 := generated.UpsertObjectParams{
 			ID: pgtype.UUID{
 				Bytes: uuid.New(),
 				Valid: true,
@@ -42,12 +98,12 @@ func (repo *PgxMeetingRepository) Add(
 			ContentSize:   metadata.Size,
 			ContentSha256: metadata.SHA256,
 		}
-		if err := repo.queries.InsertObject(ctx, params1); err != nil {
+		if err := repo.queries.UpsertObject(ctx, params1); err != nil {
 			return err
 		}
 
 		params2 := generated.UpsertMeetingAttachmentParams{
-			MeetingID: meeting.ID,
+			MeetingID: meetingID,
 			Kind:      kind,
 			ObjectKey: metadata.Key,
 		}
@@ -59,8 +115,48 @@ func (repo *PgxMeetingRepository) Add(
 	return nil
 }
 
+func (repo *PgxMeetingRepository) selectAttachments(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+	attachments *domain.MeetingAttachments,
+) error {
+	rows, err := repo.queries.SelectMeetingAttachments(ctx, meetingID)
+
+	if err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		metadata := domain.ObjectMetadata{
+			Key:         row.ObjectKey,
+			ContentType: row.ContentType,
+			Size:        row.ContentSize,
+			SHA256:      row.ContentSha256,
+		}
+
+		switch row.Kind {
+		case domain.AttachmentKindAudio:
+			attachments.Audio = &metadata
+		case domain.AttachmentKindTranscription:
+			attachments.Transcription = &metadata
+		case domain.AttachmentKindSummary:
+			attachments.Summary = &metadata
+		default:
+			repo.logger.Warn("unknown attachment kind", "kind", row.Kind)
+		}
+	}
+
+	return nil
+}
+
 var _ interfaces.MeetingRepository = (*PgxMeetingRepository)(nil)
 
-func NewPgxMeetingRepository(db generated.DBTX) *PgxMeetingRepository {
-	return &PgxMeetingRepository{queries: generated.New(db)}
+func NewPgxMeetingRepository(
+	logger *slog.Logger,
+	db generated.DBTX,
+) *PgxMeetingRepository {
+	return &PgxMeetingRepository{
+		logger:  logger,
+		queries: generated.New(db),
+	}
 }

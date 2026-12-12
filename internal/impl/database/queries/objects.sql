@@ -1,4 +1,4 @@
--- name: InsertObject :exec
+-- name: UpsertObject :exec
 INSERT INTO objects (
 	id,
 	key,
@@ -11,4 +11,5 @@ INSERT INTO objects (
 	$3, -- content_type
 	$4, -- content_size
 	$5  -- content_sha256
-);
+)
+ON CONFLICT (key) DO NOTHING; 

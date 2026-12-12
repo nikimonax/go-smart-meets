@@ -51,6 +51,25 @@ func (storage *S3ObjectStorage) Upload(
 	}, nil
 }
 
+// Download implements [interfaces.ObjectStorage].
+func (storage *S3ObjectStorage) Download(
+	ctx context.Context,
+	params *dto.ObjectDownloadParams,
+) (*dto.ObjectDownloadResult, error) {
+	out, err := storage.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: &storage.config.Bucket,
+		Key:    (*string)(&params.Key),
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.ObjectDownloadResult{
+		Body: out.Body,
+	}, nil
+}
+
 func (storage *S3ObjectStorage) EnsureBucketExists(ctx context.Context) error {
 	_, err := storage.client.HeadBucket(ctx, &s3.HeadBucketInput{
 		Bucket: &storage.config.Bucket,
