@@ -53,7 +53,11 @@ func (usecase *SummaryMeetingUseCase) Execute(
 		return ErrNoTranscription
 	}
 
-	usecase.logger.Debug("new summary", "transcription_key", meeting.Attachments.Transcription.Key)
+	usecase.logger.InfoContext(
+		ctx,
+		"new summary",
+		"transcription_key", meeting.Attachments.Transcription.Key,
+	)
 
 	// 2. download meeting transcription
 	downloadResult, err := usecase.objects.Download(ctx, &dto.ObjectDownloadParams{
@@ -75,8 +79,12 @@ func (usecase *SummaryMeetingUseCase) Execute(
 
 	defer func() { errs = errors.Join(errs, summaryReader.Close()) }()
 
-	usecase.logger.Debug("summary done", "transcription_key", meeting.Attachments.Transcription.Key)
-	usecase.logger.Debug("new summary upload", "upload_id", summaryUploadID)
+	usecase.logger.InfoContext(
+		ctx,
+		"summary done",
+		"transcription_key", meeting.Attachments.Transcription.Key,
+	)
+	usecase.logger.InfoContext(ctx, "new summary upload", "upload_id", summaryUploadID)
 
 	// 4. create summary upload
 	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -106,7 +114,7 @@ func (usecase *SummaryMeetingUseCase) Execute(
 		return err
 	}
 
-	usecase.logger.Debug("summary upload done", "upload_id", summaryUploadID)
+	usecase.logger.InfoContext(ctx, "summary upload done", "upload_id", summaryUploadID)
 
 	// 6. attach summary to the meeting
 	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -138,11 +146,11 @@ func (usecase *SummaryMeetingUseCase) Execute(
 
 	if err != nil {
 		// cleanup is performed periodically in the background. (TODO)
-		usecase.logger.Warn("possible orphan object", "object_key", summaryObjectKey)
+		usecase.logger.WarnContext(ctx, "possible orphan object", "object_key", summaryObjectKey)
 		return err
 	}
 
-	usecase.logger.Debug("meeting summarized", "meeting_id", meeting.ID)
+	usecase.logger.InfoContext(ctx, "meeting summarized", "meeting_id", meeting.ID)
 
 	return nil
 }

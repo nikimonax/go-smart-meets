@@ -53,7 +53,12 @@ func (usecase *TranscribeMeetingUseCase) Execute(
 		return ErrNoAudio
 	}
 
-	usecase.logger.Debug("new audio transcription", "audio_key", meeting.Attachments.Audio.Key)
+	usecase.logger.InfoContext(
+		ctx,
+		"new audio transcription",
+		"audio_key",
+		meeting.Attachments.Audio.Key,
+	)
 
 	// 2. download meeting audio
 	downloadResult, err := usecase.objects.Download(ctx, &dto.ObjectDownloadParams{
@@ -75,8 +80,13 @@ func (usecase *TranscribeMeetingUseCase) Execute(
 
 	defer func() { errs = errors.Join(errs, transcriptionReader.Close()) }()
 
-	usecase.logger.Debug("transcription done", "audio_key", meeting.Attachments.Audio.Key)
-	usecase.logger.Debug("new transcription upload", "upload_id", transcriptionUploadID)
+	usecase.logger.InfoContext(
+		ctx,
+		"transcription done",
+		"audio_key",
+		meeting.Attachments.Audio.Key,
+	)
+	usecase.logger.InfoContext(ctx, "new transcription upload", "upload_id", transcriptionUploadID)
 
 	// 4. create transcription upload
 	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -106,7 +116,7 @@ func (usecase *TranscribeMeetingUseCase) Execute(
 		return err
 	}
 
-	usecase.logger.Debug("transcription upload done", "upload_id", transcriptionUploadID)
+	usecase.logger.InfoContext(ctx, "transcription upload done", "upload_id", transcriptionUploadID)
 
 	// 6. attach transcription to the meeting
 	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -138,11 +148,15 @@ func (usecase *TranscribeMeetingUseCase) Execute(
 
 	if err != nil {
 		// cleanup is performed periodically in the background. (TODO)
-		usecase.logger.Warn("possible orphan object", "object_key", transcriptionObjectKey)
+		usecase.logger.WarnContext(
+			ctx,
+			"possible orphan object",
+			"object_key", transcriptionObjectKey,
+		)
 		return err
 	}
 
-	usecase.logger.Debug("meeting transcribed", "meeting_id", meeting.ID)
+	usecase.logger.InfoContext(ctx, "meeting transcribed", "meeting_id", meeting.ID)
 
 	return nil
 }

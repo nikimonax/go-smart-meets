@@ -27,7 +27,7 @@ func (usecase *CreateMeetingUseCase) Execute(
 		meetingID domain.MeetingID
 	)
 
-	usecase.logger.Debug("new audio upload", "upload_id", audioUploadID)
+	usecase.logger.InfoContext(ctx, "new audio upload", "upload_id", audioUploadID)
 
 	// 1. create new user upload
 	err := usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -57,7 +57,7 @@ func (usecase *CreateMeetingUseCase) Execute(
 		return dto.CreateMeetingResult{}, err
 	}
 
-	usecase.logger.Debug("audio upload done", "upload_id", audioUploadID)
+	usecase.logger.InfoContext(ctx, "audio upload done", "upload_id", audioUploadID)
 
 	// 3. create new meeting
 	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -102,11 +102,11 @@ func (usecase *CreateMeetingUseCase) Execute(
 
 	if err != nil {
 		// cleanup is performed periodically in the background. (TODO)
-		usecase.logger.Warn("possible orphan object", "object_key", audioObjectKey)
+		usecase.logger.WarnContext(ctx, "possible orphan object", "object_key", audioObjectKey)
 		return dto.CreateMeetingResult{}, err
 	}
 
-	usecase.logger.Debug("new meeting created", "meeting_id", meetingID)
+	usecase.logger.InfoContext(ctx, "new meeting created", "meeting_id", meetingID)
 
 	return dto.CreateMeetingResult{MeetingID: meetingID}, nil
 }
