@@ -112,3 +112,7 @@ func (meeting *Meeting) SetAudioMetadata(metadata ObjectMetadata) {
 func (meeting *Meeting) SetTranscriptionMetadata(metadata ObjectMetadata) {
 	meeting.Attachments.Transcription = &metadata
 }
+
+func (meeting *Meeting) SetSummaryMetadata(metadata ObjectMetadata) {
+	meeting.Attachments.Summary = &metadata
+}
