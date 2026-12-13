@@ -18,6 +18,10 @@ type TranscriptionClient interface {
 	Transcribe(ctx context.Context, audio io.Reader) (io.ReadCloser, error)
 }
 
+type SummaryClient interface {
+	Summary(ctx context.Context, text io.Reader) (io.ReadCloser, error)
+}
+
 type ObjectStorage interface {
 	Upload(
 		ctx context.Context,
