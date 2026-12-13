@@ -22,6 +22,7 @@ type MeetingProcessWorker struct {
 	river.WorkerDefaults[MeetingProcessArgs]
 
 	transcribe *usecase.TranscribeMeetingUseCase
+	summary    *usecase.SummaryMeetingUseCase
 }
 
 // Work implements [river.Worker[T]].
@@ -38,8 +39,9 @@ func (worker *MeetingProcessWorker) Work(
 	})
 
 	river.ResumableStep(ctx, "summary", nil, func(ctx context.Context) error {
-		// TODO
-		return nil
+		return worker.summary.Execute(ctx, dto.SummaryMeeting{
+			MeetingID: job.Args.MeetingID,
+		})
 	})
 
 	return nil
@@ -51,8 +53,10 @@ func (worker *MeetingProcessWorker) AttachTo(workers *river.Workers) error {
 
 func NewMeetingProcessWorker(
 	transcribe *usecase.TranscribeMeetingUseCase,
+	summary *usecase.SummaryMeetingUseCase,
 ) *MeetingProcessWorker {
 	return &MeetingProcessWorker{
 		transcribe: transcribe,
+		summary:    summary,
 	}
 }
