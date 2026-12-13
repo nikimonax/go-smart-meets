@@ -59,3 +59,12 @@ WHERE a.meeting_id = $1;
 -- name: DeleteMeetingAttachment :exec
 DELETE FROM meeting_attachments
 WHERE meeting_id = $1 AND kind = $2;
+
+-- name: InsertMeetingJob :exec
+INSERT INTO meeting_jobs (
+	job_id,
+	meeting_id
+) VALUES (
+	$1, -- job_id
+	$2  -- meeting_id
+);

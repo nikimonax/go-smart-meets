@@ -68,6 +68,26 @@ func (q *Queries) InsertMeeting(ctx context.Context, arg InsertMeetingParams) er
 	return err
 }
 
+const insertMeetingJob = `-- name: InsertMeetingJob :exec
+INSERT INTO meeting_jobs (
+	job_id,
+	meeting_id
+) VALUES (
+	$1, -- job_id
+	$2  -- meeting_id
+)
+`
+
+type InsertMeetingJobParams struct {
+	JobID     int64
+	MeetingID domain.MeetingID
+}
+
+func (q *Queries) InsertMeetingJob(ctx context.Context, arg InsertMeetingJobParams) error {
+	_, err := q.db.Exec(ctx, insertMeetingJob, arg.JobID, arg.MeetingID)
+	return err
+}
+
 const selectMeeting = `-- name: SelectMeeting :one
 SELECT id, name, status, created_by, created_at, updated_at
 FROM meetings

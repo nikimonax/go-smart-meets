@@ -24,7 +24,3 @@ type TranscribeMeeting struct {
 type SummaryMeeting struct {
 	MeetingID domain.MeetingID
 }
-
-type MeetingProcessParams struct {
-	MeetingID domain.MeetingID
-}

@@ -90,8 +90,7 @@ func (usecase *CreateMeetingUseCase) Execute(
 		}
 
 		// 3.3 submit meeting audio for transcription
-		params := dto.MeetingProcessParams{MeetingID: meeting.ID}
-		if err := tr.Background.SubmitMeetingProcess(ctx, &params); err != nil {
+		if err := tr.Background.SubmitMeetingProcess(ctx, meeting.ID); err != nil {
 			return err
 		}
 
