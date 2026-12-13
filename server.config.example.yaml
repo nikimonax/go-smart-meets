@@ -21,3 +21,7 @@ s3:
   region: us-east-1 
   bucket: go-smart-meets
   use_path_style: true
+
+llm:
+  base_url: http://localhost:9004/v1
+  model: Qwen/Qwen3.5-9B
