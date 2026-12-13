@@ -55,8 +55,11 @@ func provideRiverClient(
 func setupRiverWorkers(
 	workers *river.Workers,
 	transcribe *usecase.TranscribeMeetingUseCase,
+	summary *usecase.SummaryMeetingUseCase,
 ) (*river.Workers, error) {
-	if err := worker.NewMeetingProcessWorker(transcribe).AttachTo(workers); err != nil {
+	w := worker.NewMeetingProcessWorker(transcribe, summary)
+
+	if err := w.AttachTo(workers); err != nil {
 		return nil, err
 	}
 

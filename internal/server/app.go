@@ -30,6 +30,7 @@ func New(cfg *config.Config) *fx.App {
 		module.DatabaseModule(),
 		module.ObjectStorageModule(),
 		module.TranscriptionModule(),
+		module.LLMModule(),
 		module.UseCaseModule(),
 		module.QueueModule(),
 		module.QueueUIModule(),

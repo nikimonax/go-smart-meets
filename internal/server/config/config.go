@@ -109,12 +109,19 @@ type WhisperConfig struct {
 	HTTPClientConfig `koanf:",squash"`
 }
 
+type LLMConfig struct {
+	HTTPClientConfig `koanf:",squash"`
+
+	Model string `koanf:"model"`
+}
+
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
 	Database DatabaseConfig `koanf:"database"`
 	S3       S3Config       `koanf:"s3"`
 	Whisper  WhisperConfig  `koanf:"whisper"`
+	LLM      LLMConfig      `koanf:"llm"`
 }
 
 func (cfg *Config) Validate() error {
