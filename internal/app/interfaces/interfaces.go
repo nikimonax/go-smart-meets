@@ -52,7 +52,7 @@ type MeetingRepository interface {
 }
 
 type Background interface {
-	SubmitMeetingProcess(ctx context.Context, params *dto.MeetingProcessParams) error
+	SubmitMeetingProcess(ctx context.Context, id domain.MeetingID) error
 }
 
 type Transactional struct {

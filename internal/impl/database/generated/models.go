@@ -75,6 +75,12 @@ type MeetingAttachment struct {
 	Kind      domain.AttachmentKind
 }
 
+type MeetingJob struct {
+	JobID     int64
+	MeetingID domain.MeetingID
+	CreatedAt pgtype.Timestamptz
+}
+
 type Object struct {
 	ID            pgtype.UUID
 	Key           domain.ObjectKey
