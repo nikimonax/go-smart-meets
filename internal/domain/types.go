@@ -57,6 +57,10 @@ func NewMeetingID() MeetingID {
 	return uuid.New()
 }
 
+func (state MeetingState) String() string {
+	return string(state)
+}
+
 func (step MeetingProcessStep) String() string {
 	return string(step)
 }

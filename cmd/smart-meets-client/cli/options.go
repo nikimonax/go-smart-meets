@@ -9,6 +9,7 @@ type Options struct {
 
 	Register Register `cmd:"" help:"register new user"`
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
+	Status   Status   `cmd:"" help:"show current meeting process status"`
 
 	// TODO
 	// Retry

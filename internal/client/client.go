@@ -27,6 +27,11 @@ type Meeting interface {
 		audioContentStream io.Reader,
 		checksumSha256 *string,
 	) (domain.MeetingID, error)
+
+	Status(
+		ctx context.Context,
+		id domain.MeetingID,
+	) (domain.MeetingStatus, error)
 }
 
 type Client struct {
