@@ -8,9 +8,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertype"
 	"go.uber.org/fx"
 
-	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
 	"github.com/nikimonax/go-smart-meets/internal/impl/background/worker"
 )
 
@@ -19,6 +19,7 @@ func QueueModule() fx.Option {
 	return fx.Module(
 		"queue",
 		fx.Provide(
+			worker.NewMeetingProcessWorker,
 			provideRiverWorkers,
 			provideRiverClient,
 		),
@@ -36,11 +37,13 @@ func provideRiverWorkers() *river.Workers {
 }
 
 func provideRiverClient(
+	logger *slog.Logger,
 	pool *pgxpool.Pool,
 	workers *river.Workers,
-	logger *slog.Logger,
+	meetingProcess *worker.MeetingProcessWorker,
 ) (*river.Client[pgx.Tx], error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
+		Hooks: []rivertype.Hook{meetingProcess},
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 20},
 		},
@@ -54,12 +57,9 @@ func provideRiverClient(
 
 func setupRiverWorkers(
 	workers *river.Workers,
-	transcribe *usecase.TranscribeMeetingUseCase,
-	summary *usecase.SummaryMeetingUseCase,
+	meetingProcess *worker.MeetingProcessWorker,
 ) (*river.Workers, error) {
-	w := worker.NewMeetingProcessWorker(transcribe, summary)
-
-	if err := w.AttachTo(workers); err != nil {
+	if err := meetingProcess.AttachTo(workers); err != nil {
 		return nil, err
 	}
 

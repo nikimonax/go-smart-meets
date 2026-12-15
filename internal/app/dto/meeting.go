@@ -24,3 +24,7 @@ type TranscribeMeeting struct {
 type SummaryMeeting struct {
 	MeetingID domain.MeetingID
 }
+
+type GetMeetingStatus struct {
+	MeetingID domain.MeetingID
+}

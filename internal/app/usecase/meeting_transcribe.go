@@ -41,6 +41,12 @@ func (usecase *TranscribeMeetingUseCase) Execute(
 			return err
 		}
 
+		newMeeting.StartProcess(domain.MeetingProcessTranscribeStep)
+
+		if err := tr.Meetings.Save(ctx, newMeeting); err != nil {
+			return err
+		}
+
 		meeting = newMeeting
 		return nil
 	})

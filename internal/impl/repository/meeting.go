@@ -23,10 +23,13 @@ func (repo *PgxMeetingRepository) Add(
 	meeting *domain.Meeting,
 ) error {
 	err := repo.queries.InsertMeeting(ctx, generated.InsertMeetingParams{
-		ID:        meeting.ID,
-		Name:      meeting.Name,
-		Status:    meeting.Status,
-		CreatedBy: meeting.CreatedBy,
+		ID:               meeting.ID,
+		Name:             meeting.Name,
+		ProcessState:     meeting.Status.State,
+		ProcessStep:      meeting.Status.Step,
+		ProcessAttempt:   meeting.Status.Attempt,
+		ProcessLastError: meeting.Status.LastError,
+		CreatedBy:        meeting.CreatedBy,
 	})
 
 	if err != nil {
@@ -52,7 +55,12 @@ func (repo *PgxMeetingRepository) Get(
 		Name:      data.Name,
 		CreatedBy: data.CreatedBy,
 		CreatedAt: data.CreatedAt.Time,
-		Status:    data.Status,
+		Status: domain.MeetingStatus{
+			State:     data.ProcessState,
+			Step:      data.ProcessStep,
+			Attempt:   data.ProcessAttempt,
+			LastError: data.ProcessLastError,
+		},
 	}
 
 	err = repo.selectAttachments(ctx, meeting.ID, &meeting.Attachments)
@@ -70,9 +78,12 @@ func (repo *PgxMeetingRepository) Save(
 	meeting *domain.Meeting,
 ) error {
 	err := repo.queries.UpdateMeeting(ctx, generated.UpdateMeetingParams{
-		ID:     meeting.ID,
-		Name:   meeting.Name,
-		Status: meeting.Status,
+		ID:               meeting.ID,
+		Name:             meeting.Name,
+		ProcessState:     meeting.Status.State,
+		ProcessStep:      meeting.Status.Step,
+		ProcessAttempt:   meeting.Status.Attempt,
+		ProcessLastError: meeting.Status.LastError,
 	})
 
 	if err != nil {

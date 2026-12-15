@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"go.uber.org/fx"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
@@ -24,14 +25,15 @@ func UseCaseModule() fx.Option {
 			providePasswordSecurity,
 			provideObjectStorage,
 			providePgxUserRepository,
+			providePgxMeetingRepository,
 			provideUnitOfWork,
-			fx.Private,
 		),
 		fx.Provide(
 			usecase.NewRegisterUserUseCase,
 			usecase.NewCreateMeetingUseCase,
 			usecase.NewTranscribeMeetingUseCase,
 			usecase.NewSummaryMeetingUseCase,
+			usecase.NewGetMeetingStatusUseCase,
 		),
 	)
 }
@@ -43,15 +45,31 @@ func providePasswordSecurity() interfaces.PasswordSecurity {
 	)
 }
 
-func providePgxUserRepository(pool *pgxpool.Pool) interfaces.UserRepository {
+func providePgxUserRepository(
+	pool *pgxpool.Pool,
+) interfaces.UserRepository {
 	return repository.NewPgxUserRepository(pool)
+}
+
+func providePgxMeetingRepository(
+	logger *slog.Logger,
+	pool *pgxpool.Pool,
+) interfaces.MeetingRepository {
+	return repository.NewPgxMeetingRepository(logger, pool)
 }
 
 func provideUnitOfWork(
 	logger *slog.Logger,
-	client *river.Client[pgx.Tx],
 	pool *pgxpool.Pool,
-) interfaces.UnitOfWork {
+) (interfaces.UnitOfWork, error) {
+	// insert-only client
+	// https://riverqueue.com/docs/insert-only-clients
+	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{})
+
+	if err != nil {
+		return nil, err
+	}
+
 	return uow.NewPgxUnitOfWork(pool, uow.Factories{
 		Uploads: func(tx pgx.Tx) interfaces.UploadRepository {
 			return repository.NewPgxUploadRepository(tx)
@@ -62,7 +80,7 @@ func provideUnitOfWork(
 		Background: func(tx pgx.Tx) interfaces.Background {
 			return background.NewPgxRiverBackground(client, tx)
 		},
-	})
+	}), nil
 }
 
 func provideObjectStorage(

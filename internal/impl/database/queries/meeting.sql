@@ -2,24 +2,42 @@
 INSERT INTO meetings (
 	id,
 	name,
-	status,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
 	created_by
 ) VALUES (
 	$1, -- id
 	$2, -- name
-	$3, -- status
-	$4  -- created_by
+	$3, -- state
+	$4, -- process_step
+	$5, -- process_attempt
+	$6, -- process_last_error
+	$7  -- created_by
 );
 
 -- name: SelectMeeting :one
-SELECT id, name, status, created_by, created_at, updated_at
+SELECT 
+	id,
+	name,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
+	created_by,
+	created_at,
+	updated_at
 FROM meetings
 WHERE id = $1;
 
 -- name: UpdateMeeting :exec
 UPDATE meetings SET
 	name = $2,
-	status = $3
+	process_state = $3,
+	process_step = $4,
+	process_attempt = $5,
+	process_last_error = $6
 WHERE id = $1;
 
 -- name: DeleteMeeting :exec
@@ -27,7 +45,15 @@ DELETE FROM meetings
 WHERE id = $1;
 
 -- name: SelectMeetings :many
-SELECT id, name, status, created_at, updated_at
+SELECT
+	id,
+	name,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
+	created_at,
+	updated_at
 FROM meetings
 ORDER BY created_at DESC;
 
@@ -59,12 +85,3 @@ WHERE a.meeting_id = $1;
 -- name: DeleteMeetingAttachment :exec
 DELETE FROM meeting_attachments
 WHERE meeting_id = $1 AND kind = $2;
-
--- name: InsertMeetingJob :exec
-INSERT INTO meeting_jobs (
-	job_id,
-	meeting_id
-) VALUES (
-	$1, -- job_id
-	$2  -- meeting_id
-);

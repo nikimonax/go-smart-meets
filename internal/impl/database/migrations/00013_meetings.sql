@@ -3,10 +3,18 @@
 CREATE TABLE IF NOT EXISTS meetings (
 	id UUID NOT NULL PRIMARY KEY,
 	name TEXT NOT NULL DEFAULT '',
-	status INT NOT NULL,
+
+	process_state TEXT NOT NULL DEFAULT 'created',
+	process_step TEXT NOT NULL DEFAULT '',
+	process_attempt SMALLINT NOT NULL DEFAULT 0,
+	process_last_error TEXT NOT NULL DEFAULT '',
+
 	created_by UUID NOT NULL REFERENCES users (id),
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+	CONSTRAINT meeting_status_state CHECK (process_state IN ('created', 'processing', 'completed', 'failed')),
+	CONSTRAINT meeting_status_process_step CHECK (process_step IN ('', 'transcribe', 'summary'))
 );
 
 CREATE TABLE IF NOT EXISTS meeting_attachments (
@@ -18,14 +26,6 @@ CREATE TABLE IF NOT EXISTS meeting_attachments (
 	CONSTRAINT meeting_attachments_kind CHECK (kind IN ('audio', 'transcription', 'summary'))
 );
 
-CREATE TABLE IF NOT EXISTS meeting_jobs (
-	job_id BIGINT NOT NULL PRIMARY KEY REFERENCES river_job (id) ON DELETE CASCADE,
-	meeting_id UUID NOT NULL REFERENCES meetings (id) ON DELETE CASCADE,
-	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS meeting_jobs_meeting_id_idx ON meeting_jobs (meeting_id);
-
 CREATE TRIGGER meetings_set_updated_at
 	BEFORE UPDATE ON meetings
 	FOR EACH ROW
@@ -33,6 +33,5 @@ CREATE TRIGGER meetings_set_updated_at
 
 -- +goose Down
 
-DROP TABLE meeting_jobs;
 DROP TABLE meeting_attachments;
 DROP TABLE meetings;
