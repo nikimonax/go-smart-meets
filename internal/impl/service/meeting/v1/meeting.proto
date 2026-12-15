@@ -20,6 +20,18 @@ message UploadAudioResponse {
   string meeting_id = 1;
 }
 
+message GetMeetingStatusRequest {
+  string meeting_id = 1;
+}
+
+message GetMeetingStatusResponse {
+  string state = 1;
+  string step = 2;
+  int32 attempt = 3;
+  string last_error = 4;
+}
+
 service MeetingService {
   rpc UploadAudio(stream UploadAudioRequest) returns (UploadAudioResponse);
+  rpc GetMeetingStatus(GetMeetingStatusRequest) returns (GetMeetingStatusResponse);
 }

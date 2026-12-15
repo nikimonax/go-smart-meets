@@ -3,12 +3,14 @@ package cli
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"os"
 	"path/filepath"
+	"uuid"
 
 	"golang.org/x/term"
 )
@@ -95,9 +97,33 @@ func (cmd *Load) Run(ctx *Context) (err error) {
 // List struct {
 // } `cmd:"" help:"list all meetings"`
 
-// Status struct {
-// 	ID string `arg:"" help:"meeting ID"`
-// } `cmd:"" help:"show current meeting process status"`
+type Status struct {
+	ID string `arg:"" help:"meeting ID"`
+}
+
+func (cmd *Status) Run(ctx *Context) error {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	status, err := ctx.Meeting().Status(ctx, meetingID)
+
+	if err != nil {
+		return err
+	}
+
+	content, err := json.MarshalIndent(status, "", "  ")
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(string(content))
+
+	return nil
+}
 
 // Get struct {
 // 	ID string `arg:"" help:"meeting ID"`

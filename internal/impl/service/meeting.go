@@ -20,6 +20,7 @@ type MeetingService struct {
 	meetingv1.UnimplementedMeetingServiceServer
 
 	upload *usecase.CreateMeetingUseCase
+	status *usecase.GetMeetingStatusUseCase
 }
 
 // UploadAudio implements [meetingv1.MeetingServiceServer].
@@ -59,6 +60,31 @@ func (service *MeetingService) UploadAudio(
 	}.Build())
 }
 
+// GetMeetingStatus implements [meetingv1.MeetingServiceServer].
+func (service *MeetingService) GetMeetingStatus(
+	ctx context.Context,
+	req *meetingv1.GetMeetingStatusRequest,
+) (*meetingv1.GetMeetingStatusResponse, error) {
+	meetingID, err := uuid.Parse(req.GetMeetingId())
+
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid meeting id")
+	}
+
+	stats, err := service.status.Execute(ctx, dto.GetMeetingStatus{MeetingID: meetingID})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return meetingv1.GetMeetingStatusResponse_builder{
+		State:     stats.State.String(),
+		Step:      stats.Step.String(),
+		Attempt:   int32(stats.Attempt),
+		LastError: stats.LastError,
+	}.Build(), nil
+}
+
 func (service *MeetingService) AttachTo(registrar grpc.ServiceRegistrar) {
 	meetingv1.RegisterMeetingServiceServer(registrar, service)
 }
@@ -67,8 +93,12 @@ var _ meetingv1.MeetingServiceServer = (*MeetingService)(nil)
 
 func NewMeetingService(
 	upload *usecase.CreateMeetingUseCase,
+	status *usecase.GetMeetingStatusUseCase,
 ) *MeetingService {
-	return &MeetingService{upload: upload}
+	return &MeetingService{
+		upload: upload,
+		status: status,
+	}
 }
 
 type MeetingClient struct {
@@ -112,6 +142,26 @@ func (client *MeetingClient) UploadAudio(
 	}
 
 	return uuid.Parse(resp.GetMeetingId())
+}
+
+func (client *MeetingClient) Status(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+) (domain.MeetingStatus, error) {
+	resp, err := client.service.GetMeetingStatus(ctx, meetingv1.GetMeetingStatusRequest_builder{
+		MeetingId: meetingID.String(),
+	}.Build())
+
+	if err != nil {
+		return domain.MeetingStatus{}, err
+	}
+
+	return domain.MeetingStatus{
+		State:     domain.MeetingState(resp.GetState()),
+		Step:      domain.MeetingProcessStep(resp.GetStep()),
+		Attempt:   int16(resp.GetAttempt()),
+		LastError: resp.GetLastError(),
+	}, nil
 }
 
 func NewMeetingClient(cc grpc.ClientConnInterface) *MeetingClient {

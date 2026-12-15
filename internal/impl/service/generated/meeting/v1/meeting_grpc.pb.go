@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MeetingService_UploadAudio_FullMethodName = "/meeting.v1.MeetingService/UploadAudio"
+	MeetingService_UploadAudio_FullMethodName      = "/meeting.v1.MeetingService/UploadAudio"
+	MeetingService_GetMeetingStatus_FullMethodName = "/meeting.v1.MeetingService/GetMeetingStatus"
 )
 
 // MeetingServiceClient is the client API for MeetingService service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MeetingServiceClient interface {
 	UploadAudio(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadAudioRequest, UploadAudioResponse], error)
+	GetMeetingStatus(ctx context.Context, in *GetMeetingStatusRequest, opts ...grpc.CallOption) (*GetMeetingStatusResponse, error)
 }
 
 type meetingServiceClient struct {
@@ -50,11 +52,22 @@ func (c *meetingServiceClient) UploadAudio(ctx context.Context, opts ...grpc.Cal
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type MeetingService_UploadAudioClient = grpc.ClientStreamingClient[UploadAudioRequest, UploadAudioResponse]
 
+func (c *meetingServiceClient) GetMeetingStatus(ctx context.Context, in *GetMeetingStatusRequest, opts ...grpc.CallOption) (*GetMeetingStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMeetingStatusResponse)
+	err := c.cc.Invoke(ctx, MeetingService_GetMeetingStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MeetingServiceServer is the server API for MeetingService service.
 // All implementations must embed UnimplementedMeetingServiceServer
 // for forward compatibility.
 type MeetingServiceServer interface {
 	UploadAudio(grpc.ClientStreamingServer[UploadAudioRequest, UploadAudioResponse]) error
+	GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error)
 	mustEmbedUnimplementedMeetingServiceServer()
 }
 
@@ -67,6 +80,9 @@ type UnimplementedMeetingServiceServer struct{}
 
 func (UnimplementedMeetingServiceServer) UploadAudio(grpc.ClientStreamingServer[UploadAudioRequest, UploadAudioResponse]) error {
 	return status.Error(codes.Unimplemented, "method UploadAudio not implemented")
+}
+func (UnimplementedMeetingServiceServer) GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMeetingStatus not implemented")
 }
 func (UnimplementedMeetingServiceServer) mustEmbedUnimplementedMeetingServiceServer() {}
 func (UnimplementedMeetingServiceServer) testEmbeddedByValue()                        {}
@@ -96,13 +112,36 @@ func _MeetingService_UploadAudio_Handler(srv interface{}, stream grpc.ServerStre
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type MeetingService_UploadAudioServer = grpc.ClientStreamingServer[UploadAudioRequest, UploadAudioResponse]
 
+func _MeetingService_GetMeetingStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMeetingStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeetingServiceServer).GetMeetingStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeetingService_GetMeetingStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeetingServiceServer).GetMeetingStatus(ctx, req.(*GetMeetingStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MeetingService_ServiceDesc is the grpc.ServiceDesc for MeetingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var MeetingService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "meeting.v1.MeetingService",
 	HandlerType: (*MeetingServiceServer)(nil),
-	Methods:     []grpc.MethodDesc{},
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetMeetingStatus",
+			Handler:    _MeetingService_GetMeetingStatus_Handler,
+		},
+	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "UploadAudio",

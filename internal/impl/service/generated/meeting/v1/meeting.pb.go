@@ -372,6 +372,162 @@ func (b0 UploadAudioResponse_builder) Build() *UploadAudioResponse {
 	return m0
 }
 
+type GetMeetingStatusRequest struct {
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_MeetingId string                 `protobuf:"bytes,1,opt,name=meeting_id,json=meetingId,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *GetMeetingStatusRequest) Reset() {
+	*x = GetMeetingStatusRequest{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeetingStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeetingStatusRequest) ProtoMessage() {}
+
+func (x *GetMeetingStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *GetMeetingStatusRequest) GetMeetingId() string {
+	if x != nil {
+		return x.xxx_hidden_MeetingId
+	}
+	return ""
+}
+
+func (x *GetMeetingStatusRequest) SetMeetingId(v string) {
+	x.xxx_hidden_MeetingId = v
+}
+
+type GetMeetingStatusRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	MeetingId string
+}
+
+func (b0 GetMeetingStatusRequest_builder) Build() *GetMeetingStatusRequest {
+	m0 := &GetMeetingStatusRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_MeetingId = b.MeetingId
+	return m0
+}
+
+type GetMeetingStatusResponse struct {
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_State     string                 `protobuf:"bytes,1,opt,name=state,proto3"`
+	xxx_hidden_Step      string                 `protobuf:"bytes,2,opt,name=step,proto3"`
+	xxx_hidden_Attempt   int32                  `protobuf:"varint,3,opt,name=attempt,proto3"`
+	xxx_hidden_LastError string                 `protobuf:"bytes,4,opt,name=last_error,json=lastError,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *GetMeetingStatusResponse) Reset() {
+	*x = GetMeetingStatusResponse{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeetingStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeetingStatusResponse) ProtoMessage() {}
+
+func (x *GetMeetingStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *GetMeetingStatusResponse) GetState() string {
+	if x != nil {
+		return x.xxx_hidden_State
+	}
+	return ""
+}
+
+func (x *GetMeetingStatusResponse) GetStep() string {
+	if x != nil {
+		return x.xxx_hidden_Step
+	}
+	return ""
+}
+
+func (x *GetMeetingStatusResponse) GetAttempt() int32 {
+	if x != nil {
+		return x.xxx_hidden_Attempt
+	}
+	return 0
+}
+
+func (x *GetMeetingStatusResponse) GetLastError() string {
+	if x != nil {
+		return x.xxx_hidden_LastError
+	}
+	return ""
+}
+
+func (x *GetMeetingStatusResponse) SetState(v string) {
+	x.xxx_hidden_State = v
+}
+
+func (x *GetMeetingStatusResponse) SetStep(v string) {
+	x.xxx_hidden_Step = v
+}
+
+func (x *GetMeetingStatusResponse) SetAttempt(v int32) {
+	x.xxx_hidden_Attempt = v
+}
+
+func (x *GetMeetingStatusResponse) SetLastError(v string) {
+	x.xxx_hidden_LastError = v
+}
+
+type GetMeetingStatusResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	State     string
+	Step      string
+	Attempt   int32
+	LastError string
+}
+
+func (b0 GetMeetingStatusResponse_builder) Build() *GetMeetingStatusResponse {
+	m0 := &GetMeetingStatusResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_State = b.State
+	x.xxx_hidden_Step = b.Step
+	x.xxx_hidden_Attempt = b.Attempt
+	x.xxx_hidden_LastError = b.LastError
+	return m0
+}
+
 var File_meeting_v1_meeting_proto protoreflect.FileDescriptor
 
 const file_meeting_v1_meeting_proto_rawDesc = "" +
@@ -391,25 +547,39 @@ const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"\apayload\"4\n" +
 	"\x13UploadAudioResponse\x12\x1d\n" +
 	"\n" +
-	"meeting_id\x18\x01 \x01(\tR\tmeetingId2b\n" +
+	"meeting_id\x18\x01 \x01(\tR\tmeetingId\"8\n" +
+	"\x17GetMeetingStatusRequest\x12\x1d\n" +
+	"\n" +
+	"meeting_id\x18\x01 \x01(\tR\tmeetingId\"}\n" +
+	"\x18GetMeetingStatusResponse\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x12\n" +
+	"\x04step\x18\x02 \x01(\tR\x04step\x12\x18\n" +
+	"\aattempt\x18\x03 \x01(\x05R\aattempt\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\x04 \x01(\tR\tlastError2\xc1\x01\n" +
 	"\x0eMeetingService\x12P\n" +
-	"\vUploadAudio\x12\x1e.meeting.v1.UploadAudioRequest\x1a\x1f.meeting.v1.UploadAudioResponse(\x01B\xc1\x01\n" +
+	"\vUploadAudio\x12\x1e.meeting.v1.UploadAudioRequest\x1a\x1f.meeting.v1.UploadAudioResponse(\x01\x12]\n" +
+	"\x10GetMeetingStatus\x12#.meeting.v1.GetMeetingStatusRequest\x1a$.meeting.v1.GetMeetingStatusResponseB\xc1\x01\n" +
 	"\x0ecom.meeting.v1B\fMeetingProtoP\x01ZXgithub.com/nikimonax/go-smart-meets/internal/impl/service/generated/meeting/v1;meetingv1\xa2\x02\x03MXX\xaa\x02\n" +
 	"Meeting.V1\xca\x02\n" +
 	"Meeting\\V1\xe2\x02\x16Meeting\\V1\\GPBMetadata\xea\x02\vMeeting::V1b\x06proto3"
 
-var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_meeting_v1_meeting_proto_goTypes = []any{
-	(*FileMetadata)(nil),        // 0: meeting.v1.FileMetadata
-	(*UploadAudioRequest)(nil),  // 1: meeting.v1.UploadAudioRequest
-	(*UploadAudioResponse)(nil), // 2: meeting.v1.UploadAudioResponse
+	(*FileMetadata)(nil),             // 0: meeting.v1.FileMetadata
+	(*UploadAudioRequest)(nil),       // 1: meeting.v1.UploadAudioRequest
+	(*UploadAudioResponse)(nil),      // 2: meeting.v1.UploadAudioResponse
+	(*GetMeetingStatusRequest)(nil),  // 3: meeting.v1.GetMeetingStatusRequest
+	(*GetMeetingStatusResponse)(nil), // 4: meeting.v1.GetMeetingStatusResponse
 }
 var file_meeting_v1_meeting_proto_depIdxs = []int32{
 	0, // 0: meeting.v1.UploadAudioRequest.metadata:type_name -> meeting.v1.FileMetadata
 	1, // 1: meeting.v1.MeetingService.UploadAudio:input_type -> meeting.v1.UploadAudioRequest
-	2, // 2: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
+	3, // 2: meeting.v1.MeetingService.GetMeetingStatus:input_type -> meeting.v1.GetMeetingStatusRequest
+	2, // 3: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
+	4, // 4: meeting.v1.MeetingService.GetMeetingStatus:output_type -> meeting.v1.GetMeetingStatusResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -431,7 +601,7 @@ func file_meeting_v1_meeting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meeting_v1_meeting_proto_rawDesc), len(file_meeting_v1_meeting_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
