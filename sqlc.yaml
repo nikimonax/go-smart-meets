@@ -42,10 +42,14 @@ sql:
             go_type:
               import: "github.com/nikimonax/go-smart-meets/internal/domain"
               type: "MeetingID"
-          - column: "meetings.status"
+          - column: "meetings.process_state"
             go_type:
               import: "github.com/nikimonax/go-smart-meets/internal/domain"
-              type: "MeetingStatus"
+              type: "MeetingState"
+          - column: "meetings.process_step"
+            go_type:
+              import: "github.com/nikimonax/go-smart-meets/internal/domain"
+              type: "MeetingProcessStep"
           - column: "meetings.created_by"
             go_type:
               import: "github.com/nikimonax/go-smart-meets/internal/domain"

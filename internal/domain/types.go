@@ -10,8 +10,9 @@ type (
 
 	ObjectKey = string
 
-	MeetingID     = uuid.UUID
-	MeetingStatus int
+	MeetingID          = uuid.UUID
+	MeetingState       string
+	MeetingProcessStep string
 
 	AttachmentKind string
 )
@@ -22,12 +23,16 @@ const (
 )
 
 const (
-	MeetingCreated MeetingStatus = iota
-	MeetingProcessing
-	MeetingTranscribed
-	MeetingSummarized
-	MeetingCompleted
-	MeetingFailed
+	MeetingCreated    MeetingState = "created"
+	MeetingProcessing MeetingState = "processing"
+	MeetingCompleted  MeetingState = "completed"
+	MeetingFailed     MeetingState = "failed"
+)
+
+const (
+	MeetingProcessNoStep         MeetingProcessStep = ""
+	MeetingProcessTranscribeStep MeetingProcessStep = "transcribe"
+	MeetingProcessSummaryStep    MeetingProcessStep = "summary"
 )
 
 const (
@@ -50,4 +55,8 @@ func NewObjectKey() ObjectKey {
 
 func NewMeetingID() MeetingID {
 	return uuid.New()
+}
+
+func (step MeetingProcessStep) String() string {
+	return string(step)
 }

@@ -24,17 +24,8 @@ func (background *PgxRiverBackground) SubmitMeetingProcess(
 	meetingID domain.MeetingID,
 ) error {
 	args := worker.MeetingProcessArgs{MeetingID: meetingID}
-
-	result, err := background.client.InsertTx(ctx, background.tx, args, nil)
-
-	if err != nil {
-		return err
-	}
-
-	return background.queries.InsertMeetingJob(ctx, generated.InsertMeetingJobParams{
-		JobID:     result.Job.ID,
-		MeetingID: meetingID,
-	})
+	_, err := background.client.InsertTx(ctx, background.tx, args, nil)
+	return err
 }
 
 var _ interfaces.Background = (*PgxRiverBackground)(nil)

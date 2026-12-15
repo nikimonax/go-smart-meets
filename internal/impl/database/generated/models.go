@@ -61,24 +61,21 @@ func (ns NullRiverJobState) Value() (driver.Value, error) {
 }
 
 type Meeting struct {
-	ID        domain.MeetingID
-	Name      string
-	Status    domain.MeetingStatus
-	CreatedBy domain.UserID
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID               domain.MeetingID
+	Name             string
+	ProcessState     domain.MeetingState
+	ProcessStep      domain.MeetingProcessStep
+	ProcessAttempt   int16
+	ProcessLastError string
+	CreatedBy        domain.UserID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
 }
 
 type MeetingAttachment struct {
 	MeetingID domain.MeetingID
 	ObjectKey domain.ObjectKey
 	Kind      domain.AttachmentKind
-}
-
-type MeetingJob struct {
-	JobID     int64
-	MeetingID domain.MeetingID
-	CreatedAt pgtype.Timestamptz
 }
 
 type Object struct {

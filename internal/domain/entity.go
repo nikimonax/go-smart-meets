@@ -86,6 +86,14 @@ func (attachments *MeetingAttachments) Iter() iter.Seq2[AttachmentKind, ObjectMe
 	}
 }
 
+type MeetingStatus struct {
+	State MeetingState
+	Step  MeetingProcessStep
+
+	Attempt   int16
+	LastError string
+}
+
 type Meeting struct {
 	ID   MeetingID
 	Name string
@@ -95,14 +103,6 @@ type Meeting struct {
 
 	Status      MeetingStatus
 	Attachments MeetingAttachments
-}
-
-func NewMeeting(creator UserID) *Meeting {
-	return &Meeting{
-		ID:        NewMeetingID(),
-		Status:    MeetingCreated,
-		CreatedBy: creator,
-	}
 }
 
 func (meeting *Meeting) SetAudioMetadata(metadata ObjectMetadata) {
@@ -115,4 +115,41 @@ func (meeting *Meeting) SetTranscriptionMetadata(metadata ObjectMetadata) {
 
 func (meeting *Meeting) SetSummaryMetadata(metadata ObjectMetadata) {
 	meeting.Attachments.Summary = &metadata
+}
+
+func (meeting *Meeting) StartProcess(step MeetingProcessStep) {
+	meeting.Status.State = MeetingProcessing
+
+	if meeting.Status.Step != step {
+		meeting.Status.Step = step
+		meeting.Status.LastError = ""
+		meeting.Status.Attempt = 1
+	}
+
+	if meeting.Status.LastError != "" {
+		meeting.Status.Attempt++
+	}
+}
+
+func (meeting *Meeting) CompleteProcess() {
+	meeting.Status.State = MeetingCompleted
+	meeting.Status.Step = MeetingProcessNoStep
+	meeting.Status.LastError = ""
+}
+
+func (meeting *Meeting) FailProcess(err error, final bool) {
+	meeting.Status.LastError = err.Error()
+
+	if final {
+		meeting.Status.State = MeetingFailed
+		meeting.Status.Step = MeetingProcessNoStep
+	}
+}
+
+func NewMeeting(creator UserID) *Meeting {
+	return &Meeting{
+		ID:        NewMeetingID(),
+		Status:    MeetingStatus{State: MeetingCreated},
+		CreatedBy: creator,
+	}
 }

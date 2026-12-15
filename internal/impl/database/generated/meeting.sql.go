@@ -41,55 +41,56 @@ const insertMeeting = `-- name: InsertMeeting :exec
 INSERT INTO meetings (
 	id,
 	name,
-	status,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
 	created_by
 ) VALUES (
 	$1, -- id
 	$2, -- name
-	$3, -- status
-	$4  -- created_by
+	$3, -- state
+	$4, -- process_step
+	$5, -- process_attempt
+	$6, -- process_last_error
+	$7  -- created_by
 )
 `
 
 type InsertMeetingParams struct {
-	ID        domain.MeetingID
-	Name      string
-	Status    domain.MeetingStatus
-	CreatedBy domain.UserID
+	ID               domain.MeetingID
+	Name             string
+	ProcessState     domain.MeetingState
+	ProcessStep      domain.MeetingProcessStep
+	ProcessAttempt   int16
+	ProcessLastError string
+	CreatedBy        domain.UserID
 }
 
 func (q *Queries) InsertMeeting(ctx context.Context, arg InsertMeetingParams) error {
 	_, err := q.db.Exec(ctx, insertMeeting,
 		arg.ID,
 		arg.Name,
-		arg.Status,
+		arg.ProcessState,
+		arg.ProcessStep,
+		arg.ProcessAttempt,
+		arg.ProcessLastError,
 		arg.CreatedBy,
 	)
 	return err
 }
 
-const insertMeetingJob = `-- name: InsertMeetingJob :exec
-INSERT INTO meeting_jobs (
-	job_id,
-	meeting_id
-) VALUES (
-	$1, -- job_id
-	$2  -- meeting_id
-)
-`
-
-type InsertMeetingJobParams struct {
-	JobID     int64
-	MeetingID domain.MeetingID
-}
-
-func (q *Queries) InsertMeetingJob(ctx context.Context, arg InsertMeetingJobParams) error {
-	_, err := q.db.Exec(ctx, insertMeetingJob, arg.JobID, arg.MeetingID)
-	return err
-}
-
 const selectMeeting = `-- name: SelectMeeting :one
-SELECT id, name, status, created_by, created_at, updated_at
+SELECT 
+	id,
+	name,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
+	created_by,
+	created_at,
+	updated_at
 FROM meetings
 WHERE id = $1
 `
@@ -100,7 +101,10 @@ func (q *Queries) SelectMeeting(ctx context.Context, id domain.MeetingID) (Meeti
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Status,
+		&i.ProcessState,
+		&i.ProcessStep,
+		&i.ProcessAttempt,
+		&i.ProcessLastError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -158,17 +162,28 @@ func (q *Queries) SelectMeetingAttachments(ctx context.Context, meetingID domain
 }
 
 const selectMeetings = `-- name: SelectMeetings :many
-SELECT id, name, status, created_at, updated_at
+SELECT
+	id,
+	name,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
+	created_at,
+	updated_at
 FROM meetings
 ORDER BY created_at DESC
 `
 
 type SelectMeetingsRow struct {
-	ID        domain.MeetingID
-	Name      string
-	Status    domain.MeetingStatus
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID               domain.MeetingID
+	Name             string
+	ProcessState     domain.MeetingState
+	ProcessStep      domain.MeetingProcessStep
+	ProcessAttempt   int16
+	ProcessLastError string
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
 }
 
 func (q *Queries) SelectMeetings(ctx context.Context) ([]SelectMeetingsRow, error) {
@@ -183,7 +198,10 @@ func (q *Queries) SelectMeetings(ctx context.Context) ([]SelectMeetingsRow, erro
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.Status,
+			&i.ProcessState,
+			&i.ProcessStep,
+			&i.ProcessAttempt,
+			&i.ProcessLastError,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -200,18 +218,31 @@ func (q *Queries) SelectMeetings(ctx context.Context) ([]SelectMeetingsRow, erro
 const updateMeeting = `-- name: UpdateMeeting :exec
 UPDATE meetings SET
 	name = $2,
-	status = $3
+	process_state = $3,
+	process_step = $4,
+	process_attempt = $5,
+	process_last_error = $6
 WHERE id = $1
 `
 
 type UpdateMeetingParams struct {
-	ID     domain.MeetingID
-	Name   string
-	Status domain.MeetingStatus
+	ID               domain.MeetingID
+	Name             string
+	ProcessState     domain.MeetingState
+	ProcessStep      domain.MeetingProcessStep
+	ProcessAttempt   int16
+	ProcessLastError string
 }
 
 func (q *Queries) UpdateMeeting(ctx context.Context, arg UpdateMeetingParams) error {
-	_, err := q.db.Exec(ctx, updateMeeting, arg.ID, arg.Name, arg.Status)
+	_, err := q.db.Exec(ctx, updateMeeting,
+		arg.ID,
+		arg.Name,
+		arg.ProcessState,
+		arg.ProcessStep,
+		arg.ProcessAttempt,
+		arg.ProcessLastError,
+	)
 	return err
 }
 
