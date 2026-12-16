@@ -5,18 +5,21 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"go.uber.org/fx"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
+	"github.com/nikimonax/go-smart-meets/internal/impl/auth"
 	"github.com/nikimonax/go-smart-meets/internal/impl/background"
 	"github.com/nikimonax/go-smart-meets/internal/impl/object"
 	"github.com/nikimonax/go-smart-meets/internal/impl/repository"
 	"github.com/nikimonax/go-smart-meets/internal/impl/search"
 	"github.com/nikimonax/go-smart-meets/internal/impl/security"
 	"github.com/nikimonax/go-smart-meets/internal/impl/uow"
+	"github.com/nikimonax/go-smart-meets/internal/server/config"
 )
 
 func UseCaseModule() fx.Option {
@@ -24,6 +27,8 @@ func UseCaseModule() fx.Option {
 		"usecase",
 		fx.Provide(
 			providePasswordSecurity,
+			provideRefreshTokenStore,
+			provideTokenIssuer,
 			provideSearchStrategy,
 			provideObjectStorage,
 			providePgxUserRepository,
@@ -32,6 +37,7 @@ func UseCaseModule() fx.Option {
 		),
 		fx.Provide(
 			usecase.NewRegisterUserUseCase,
+			usecase.NewLoginUserUseCase,
 			usecase.NewCreateMeetingUseCase,
 			usecase.NewTranscribeMeetingUseCase,
 			usecase.NewSummaryMeetingUseCase,
@@ -43,15 +49,33 @@ func UseCaseModule() fx.Option {
 	)
 }
 
-func provideSearchStrategy() interfaces.SearchStrategy {
-	return search.NewGrepSearchStrategy()
-}
-
 func providePasswordSecurity() interfaces.PasswordSecurity {
 	return security.NewPasswordSecurity(
 		security.NewArgon2dPasswordHashing(nil),
 		security.NewWagslanePasswordValidation(nil),
 	)
+}
+
+func provideRefreshTokenStore(client *redis.Client) interfaces.RefreshTokenStore {
+	return auth.NewRedisRefreshTokenStore(client)
+}
+
+func provideTokenIssuer(cfg *config.Config) interfaces.TokenIssuer {
+	return auth.NewJWTTokenIssuer(
+		cfg.Auth.JWTSecret,
+		cfg.Auth.AccessTokenTTL,
+		cfg.Auth.RefreshTokenTTL,
+	)
+}
+
+func provideSearchStrategy() interfaces.SearchStrategy {
+	return search.NewGrepSearchStrategy()
+}
+
+func provideObjectStorage(
+	objects *object.S3ObjectStorage,
+) interfaces.ObjectStorage {
+	return objects
 }
 
 func providePgxUserRepository(
@@ -90,10 +114,4 @@ func provideUnitOfWork(
 			return background.NewPgxRiverBackground(client, tx)
 		},
 	}), nil
-}
-
-func provideObjectStorage(
-	objects *object.S3ObjectStorage,
-) interfaces.ObjectStorage {
-	return objects
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -11,8 +12,8 @@ import (
 	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/providers/structs"
+	"github.com/knadh/koanf/v2"
 
-	"github.com/nikimonax/go-smart-meets/internal/shared/koanf"
 	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
 )
 
@@ -22,6 +23,11 @@ const (
 
 	DefaultS3Region = "us-east-1"
 	DefaultS3Bucket = "go-smart-meets"
+
+	DefaultCacheDB = 0
+
+	DefaultAccessTokenTTL  = 15 * time.Minute
+	DefaultRefreshTokenTTL = 30 * 24 * time.Hour
 )
 
 type ListenConfig struct {
@@ -115,13 +121,33 @@ type LLMConfig struct {
 	Model string `koanf:"model"`
 }
 
+type CacheConfig struct {
+	Host string `koanf:"host" validate:"required,hostname_rfc1123|ip"`
+	Port int    `koanf:"port" validate:"required,port"`
+	User string `koanf:"user"`
+	Pass string `koanf:"pass"`
+	DB   int    `koanf:"db"   validate:"gte=0"`
+}
+
+func (cfg *CacheConfig) Address() string {
+	return fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
+}
+
+type AuthConfig struct {
+	JWTSecret       string        `koanf:"jwt_secret"        validate:"required"`
+	AccessTokenTTL  time.Duration `koanf:"access_token_ttl"  validate:"required"`
+	RefreshTokenTTL time.Duration `koanf:"refresh_token_ttl" validate:"required"`
+}
+
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
 	Database DatabaseConfig `koanf:"database"`
+	Cache    CacheConfig    `koanf:"cache"`
 	S3       S3Config       `koanf:"s3"`
 	Whisper  WhisperConfig  `koanf:"whisper"`
 	LLM      LLMConfig      `koanf:"llm"`
+	Auth     AuthConfig     `koanf:"auth"`
 }
 
 func (cfg *Config) Validate() error {
@@ -138,9 +164,16 @@ func NewDefaultConfig() *Config {
 			Host: "localhost",
 			Port: 8081,
 		},
+		Cache: CacheConfig{
+			DB: DefaultCacheDB,
+		},
 		S3: S3Config{
 			Region: DefaultS3Region,
 			Bucket: DefaultS3Bucket,
+		},
+		Auth: AuthConfig{
+			AccessTokenTTL:  DefaultAccessTokenTTL,
+			RefreshTokenTTL: DefaultRefreshTokenTTL,
 		},
 	}
 }
