@@ -36,6 +36,12 @@ type Meeting interface {
 	List(
 		ctx context.Context,
 	) ([]*domain.MeetingInfo, error)
+
+	GetAttachment(
+		ctx context.Context,
+		id domain.MeetingID,
+		kind domain.AttachmentKind,
+	) (domain.ObjectMetadata, io.ReadCloser, error)
 }
 
 type Client struct {

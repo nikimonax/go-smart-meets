@@ -85,9 +85,10 @@ func setupGrpcServer(
 	upload *usecase.CreateMeetingUseCase,
 	status *usecase.GetMeetingStatusUseCase,
 	list *usecase.ListMeetingsUseCase,
+	attachments *usecase.GetMeetingAttachmentUseCase,
 ) *grpc.Server {
 	service.NewUserService(register).AttachTo(server)
-	service.NewMeetingService(upload, status, list).AttachTo(server)
+	service.NewMeetingService(upload, status, list, attachments).AttachTo(server)
 	return server
 }
 

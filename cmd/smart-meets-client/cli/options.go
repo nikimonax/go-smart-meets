@@ -11,6 +11,7 @@ type Options struct {
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 	Status   Status   `cmd:"" help:"show current meeting process status"`
 	List     List     `cmd:"" help:"list all meetings"`
+	Get      Get      `cmd:"" help:"get meeting attachment (transcription or summary)"`
 
 	// TODO
 	// Retry
