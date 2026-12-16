@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 
+	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/client/config"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
@@ -42,6 +43,13 @@ type Meeting interface {
 		id domain.MeetingID,
 		kind domain.AttachmentKind,
 	) (domain.ObjectMetadata, io.ReadCloser, error)
+
+	Find(
+		ctx context.Context,
+		id domain.MeetingID,
+		kind domain.AttachmentKind,
+		query string,
+	) ([]dto.Match, error)
 }
 
 type Client struct {

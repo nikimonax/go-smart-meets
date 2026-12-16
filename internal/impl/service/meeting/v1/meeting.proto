@@ -45,6 +45,28 @@ message GetMeetingAttachmentResponse {
   }
 }
 
+message FindMeetingAttachmentRequest {
+  string meeting_id = 1;
+  string kind = 2;
+  string query = 3;
+}
+
+message Span {
+  int32 start = 1;
+  int32 end = 2;
+}
+
+message Match {
+  int32 line_number = 1;
+  string snippet = 2;
+  float score = 3;
+  repeated Span spans = 4;
+}
+
+message FindMeetingAttachmentResponse {
+  Match match = 1;
+}
+
 message MeetingInfo {
   string meeting_id = 1;
   string name = 2;
@@ -63,4 +85,5 @@ service MeetingService {
   rpc GetMeetingStatus(GetMeetingStatusRequest) returns (GetMeetingStatusResponse);
   rpc GetMeetingAttachment(GetMeetingAttachmentRequest) returns (stream GetMeetingAttachmentResponse);
   rpc ListMeetings(ListMeetingsRequest) returns (ListMeetingsResponse);
+  rpc FindMeetingAttachment(FindMeetingAttachmentRequest) returns (stream FindMeetingAttachmentResponse);
 }

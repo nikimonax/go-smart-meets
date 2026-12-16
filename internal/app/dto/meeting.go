@@ -36,6 +36,24 @@ type GetMeetingAttachmentResult struct {
 	ContentStream io.ReadCloser
 }
 
+type FindMeetingAttachment struct {
+	MeetingID domain.MeetingID
+	Kind      domain.AttachmentKind
+	Query     string
+}
+
+type Span struct {
+	Start int
+	End   int
+}
+
+type Match struct {
+	LineNumber int
+	Snippet    string
+	Score      float64
+	Spans      []Span
+}
+
 type GetMeetingStatus struct {
 	MeetingID domain.MeetingID
 }

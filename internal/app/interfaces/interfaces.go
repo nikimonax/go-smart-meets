@@ -22,6 +22,14 @@ type SummaryClient interface {
 	Summary(ctx context.Context, text io.Reader) (io.ReadCloser, error)
 }
 
+type SearchStrategy interface {
+	Find(
+		ctx context.Context,
+		content io.Reader,
+		query string,
+	) ([]dto.Match, error)
+}
+
 type ObjectStorage interface {
 	Upload(
 		ctx context.Context,
