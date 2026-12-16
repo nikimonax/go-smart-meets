@@ -14,6 +14,12 @@ database:
   name: postgres
   migrate: true
 
+cache:
+  host: localhost
+  port: 6379
+  # user: valkeyadmin
+  pass: valkeyadmin
+
 s3:
   base_url: http://localhost:9000
   access_key: rustfsadmin
@@ -25,3 +31,8 @@ s3:
 llm:
   base_url: http://localhost:9004/v1
   model: Qwen/Qwen3.5-9B
+
+auth:
+  jwt_secret: change-me
+  access_token_ttl: 15m
+  refresh_token_ttl: 720h
