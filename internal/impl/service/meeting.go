@@ -21,9 +21,10 @@ import (
 type MeetingService struct {
 	meetingv1.UnimplementedMeetingServiceServer
 
-	upload *usecase.CreateMeetingUseCase
-	status *usecase.GetMeetingStatusUseCase
-	list   *usecase.ListMeetingsUseCase
+	upload      *usecase.CreateMeetingUseCase
+	status      *usecase.GetMeetingStatusUseCase
+	list        *usecase.ListMeetingsUseCase
+	attachments *usecase.GetMeetingAttachmentUseCase
 }
 
 // UploadAudio implements [meetingv1.MeetingServiceServer].
@@ -61,6 +62,71 @@ func (service *MeetingService) UploadAudio(
 	return stream.SendAndClose(meetingv1.UploadAudioResponse_builder{
 		MeetingId: res.MeetingID.String(),
 	}.Build())
+}
+
+func (service *MeetingService) GetMeetingAttachment(
+	req *meetingv1.GetMeetingAttachmentRequest,
+	stream grpc.ServerStreamingServer[meetingv1.GetMeetingAttachmentResponse],
+) error {
+	meetingID, err := uuid.Parse(req.GetMeetingId())
+
+	if err != nil {
+		return status.Error(codes.InvalidArgument, "invalid meeting id")
+	}
+
+	kind := domain.AttachmentKind(req.GetKind())
+
+	switch kind {
+	case domain.AttachmentKindTranscription, domain.AttachmentKindSummary:
+	default:
+		return status.Errorf(
+			codes.InvalidArgument,
+			"invalid file kind '%s'", req.GetKind(),
+		)
+	}
+
+	result, err := service.attachments.Execute(stream.Context(), dto.GetMeetingAttachment{
+		MeetingID: meetingID,
+		Kind:      kind,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = result.ContentStream.Close() }()
+
+	checksum := result.Metadata.SHA256
+
+	if err := stream.Send(meetingv1.GetMeetingAttachmentResponse_builder{
+		Metadata: meetingv1.FileMetadata_builder{
+			MimeType:       result.Metadata.ContentType,
+			ChecksumSha256: &checksum,
+		}.Build(),
+	}.Build()); err != nil {
+		return err
+	}
+
+	chunk := make([]byte, 32*1024)
+
+	for {
+		n, err := result.ContentStream.Read(chunk)
+
+		if n > 0 {
+			if sendErr := stream.Send(meetingv1.GetMeetingAttachmentResponse_builder{
+				Chunk: chunk[:n],
+			}.Build()); sendErr != nil {
+				return sendErr
+			}
+		}
+
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+	}
 }
 
 // GetMeetingStatus implements [meetingv1.MeetingServiceServer].
@@ -127,11 +193,13 @@ func NewMeetingService(
 	upload *usecase.CreateMeetingUseCase,
 	status *usecase.GetMeetingStatusUseCase,
 	list *usecase.ListMeetingsUseCase,
+	attachments *usecase.GetMeetingAttachmentUseCase,
 ) *MeetingService {
 	return &MeetingService{
-		upload: upload,
-		status: status,
-		list:   list,
+		upload:      upload,
+		status:      status,
+		list:        list,
+		attachments: attachments,
 	}
 }
 
@@ -176,6 +244,69 @@ func (client *MeetingClient) UploadAudio(
 	}
 
 	return uuid.Parse(resp.GetMeetingId())
+}
+
+func (client *MeetingClient) GetAttachment(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+	kind domain.AttachmentKind,
+) (domain.ObjectMetadata, io.ReadCloser, error) {
+	stream, err := client.service.GetMeetingAttachment(
+		ctx,
+		meetingv1.GetMeetingAttachmentRequest_builder{
+			MeetingId: meetingID.String(),
+			Kind:      string(kind),
+		}.Build(),
+	)
+
+	if err != nil {
+		return domain.ObjectMetadata{}, nil, err
+	}
+
+	first, err := stream.Recv()
+
+	if err != nil {
+		return domain.ObjectMetadata{}, nil, err
+	}
+
+	if !first.HasMetadata() {
+		return domain.ObjectMetadata{}, nil, errors.New("stream closed before metadata was sent")
+	}
+
+	metadata := first.GetMetadata()
+
+	reader := &getFileStreamReader{stream: stream}
+
+	return domain.ObjectMetadata{
+		ContentType: metadata.GetMimeType(),
+		SHA256:      metadata.GetChecksumSha256(),
+	}, reader, nil
+}
+
+type getFileStreamReader struct {
+	stream grpc.ServerStreamingClient[meetingv1.GetMeetingAttachmentResponse]
+	chunk  []byte
+}
+
+func (reader *getFileStreamReader) Read(p []byte) (int, error) {
+	if len(reader.chunk) == 0 {
+		resp, err := reader.stream.Recv()
+
+		if err != nil {
+			return 0, err
+		}
+
+		reader.chunk = resp.GetChunk()
+	}
+
+	n := copy(p, reader.chunk)
+	reader.chunk = reader.chunk[n:]
+
+	return n, nil
+}
+
+func (reader *getFileStreamReader) Close() error {
+	return reader.stream.CloseSend()
 }
 
 func (client *MeetingClient) Status(

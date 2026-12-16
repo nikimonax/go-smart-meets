@@ -25,6 +25,17 @@ type SummaryMeeting struct {
 	MeetingID domain.MeetingID
 }
 
+type GetMeetingAttachment struct {
+	MeetingID domain.MeetingID
+	Kind      domain.AttachmentKind
+}
+
+type GetMeetingAttachmentResult struct {
+	Metadata domain.ObjectMetadata
+
+	ContentStream io.ReadCloser
+}
+
 type GetMeetingStatus struct {
 	MeetingID domain.MeetingID
 }

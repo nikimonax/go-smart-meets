@@ -15,6 +15,8 @@ import (
 
 	"github.com/olekukonko/tablewriter"
 	"golang.org/x/term"
+
+	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
 type Register struct {
@@ -150,9 +152,40 @@ func (cmd *Status) Run(ctx *Context) error {
 	return nil
 }
 
-// Get struct {
-// 	ID string `arg:"" help:"meeting ID"`
-// } `cmd:"" help:"get audio transcription"`
+type Get struct {
+	ID   string `arg:"" help:"meeting ID"`
+	Kind string `       help:"attachment kind" default:"transcription" enum:"transcription,summary"`
+}
+
+func (cmd *Get) Run(ctx *Context) (err error) {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	metadata, reader, err := ctx.Meeting().GetAttachment(
+		ctx,
+		meetingID,
+		domain.AttachmentKind(cmd.Kind),
+	)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, reader.Close()) }()
+
+	fmt.Fprintf(os.Stderr, "content-type: %s\n", metadata.ContentType)
+
+	if _, err := io.Copy(os.Stdout, reader); err != nil {
+		return err
+	}
+
+	fmt.Fprintln(os.Stderr)
+
+	return nil
+}
 
 // Find struct {
 // 	ID    string `arg:"" help:"meeting ID"`
