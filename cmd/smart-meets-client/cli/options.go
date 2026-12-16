@@ -12,6 +12,7 @@ type Options struct {
 	Status   Status   `cmd:"" help:"show current meeting process status"`
 	List     List     `cmd:"" help:"list all meetings"`
 	Get      Get      `cmd:"" help:"get meeting attachment (transcription or summary)"`
+	Find     Find     `cmd:"" help:"search keyword over meeting attachment"`
 
 	// TODO
 	// Retry

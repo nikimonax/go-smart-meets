@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -16,6 +17,7 @@ import (
 	"github.com/olekukonko/tablewriter"
 	"golang.org/x/term"
 
+	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -187,10 +189,76 @@ func (cmd *Get) Run(ctx *Context) (err error) {
 	return nil
 }
 
-// Find struct {
-// 	ID    string `arg:"" help:"meeting ID"`
-// 	Query string `arg:"" help:"keyword to search"`
-// } `cmd:"" help:"search keyword over transcribed audio"`
+type Find struct {
+	ID    string `arg:"" help:"meeting ID"`
+	Query string `arg:"" help:"keyword to search"`
+	Kind  string `       help:"attachment kind"   default:"transcription" enum:"transcription,summary"`
+}
+
+func (cmd *Find) Run(ctx *Context) error {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	matches, err := ctx.Meeting().Find(
+		ctx,
+		meetingID,
+		domain.AttachmentKind(cmd.Kind),
+		cmd.Query,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	out := bufio.NewWriter(os.Stdout)
+
+	defer func() { _ = out.Flush() }()
+
+	color := term.IsTerminal(int(os.Stdout.Fd()))
+
+	previous := 0
+
+	for _, match := range matches {
+		if previous != 0 && match.LineNumber != previous+1 {
+			fmt.Fprintln(out, "--")
+		}
+
+		previous = match.LineNumber
+
+		fmt.Fprintf(out, "%d:", match.LineNumber)
+		writeHighlighted(out, match, color)
+		fmt.Fprintln(out)
+	}
+
+	return nil
+}
+
+func writeHighlighted(out *bufio.Writer, match dto.Match, color bool) {
+	if !color || len(match.Spans) == 0 {
+		fmt.Fprint(out, match.Snippet)
+		return
+	}
+
+	runes := []rune(match.Snippet)
+
+	cursor := 0
+
+	for _, span := range match.Spans {
+		if span.Start < cursor || span.End > len(runes) || span.Start > span.End {
+			continue
+		}
+
+		fmt.Fprint(out, string(runes[cursor:span.Start]))
+		fmt.Fprintf(out, "\x1b[1m\x1b[31m%s\x1b[0m", string(runes[span.Start:span.End]))
+
+		cursor = span.End
+	}
+
+	fmt.Fprint(out, string(runes[cursor:]))
+}
 
 //	Chat struct {
 //		ID   string `arg:"" help:"meeting ID"`

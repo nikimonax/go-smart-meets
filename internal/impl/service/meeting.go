@@ -25,6 +25,7 @@ type MeetingService struct {
 	status      *usecase.GetMeetingStatusUseCase
 	list        *usecase.ListMeetingsUseCase
 	attachments *usecase.GetMeetingAttachmentUseCase
+	find        *usecase.FindMeetingAttachmentUseCase
 }
 
 // UploadAudio implements [meetingv1.MeetingServiceServer].
@@ -129,6 +130,67 @@ func (service *MeetingService) GetMeetingAttachment(
 	}
 }
 
+// FindMeetingAttachment implements [meetingv1.MeetingServiceServer].
+func (service *MeetingService) FindMeetingAttachment(
+	req *meetingv1.FindMeetingAttachmentRequest,
+	stream grpc.ServerStreamingServer[meetingv1.FindMeetingAttachmentResponse],
+) error {
+	meetingID, err := uuid.Parse(req.GetMeetingId())
+
+	if err != nil {
+		return status.Error(codes.InvalidArgument, "invalid meeting id")
+	}
+
+	kind := domain.AttachmentKind(req.GetKind())
+
+	switch kind {
+	case domain.AttachmentKindTranscription, domain.AttachmentKindSummary:
+	default:
+		return status.Errorf(
+			codes.InvalidArgument,
+			"invalid file kind '%s'", req.GetKind(),
+		)
+	}
+
+	if req.GetQuery() == "" {
+		return status.Error(codes.InvalidArgument, "query is empty")
+	}
+
+	matches, err := service.find.Execute(stream.Context(), dto.FindMeetingAttachment{
+		MeetingID: meetingID,
+		Kind:      kind,
+		Query:     req.GetQuery(),
+	})
+
+	if err != nil {
+		return err
+	}
+
+	for _, match := range matches {
+		spans := make([]*meetingv1.Span, 0, len(match.Spans))
+
+		for _, span := range match.Spans {
+			spans = append(spans, meetingv1.Span_builder{
+				Start: int32(span.Start),
+				End:   int32(span.End),
+			}.Build())
+		}
+
+		if err := stream.Send(meetingv1.FindMeetingAttachmentResponse_builder{
+			Match: meetingv1.Match_builder{
+				LineNumber: int32(match.LineNumber),
+				Snippet:    match.Snippet,
+				Score:      float32(match.Score),
+				Spans:      spans,
+			}.Build(),
+		}.Build()); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // GetMeetingStatus implements [meetingv1.MeetingServiceServer].
 func (service *MeetingService) GetMeetingStatus(
 	ctx context.Context,
@@ -194,12 +256,14 @@ func NewMeetingService(
 	status *usecase.GetMeetingStatusUseCase,
 	list *usecase.ListMeetingsUseCase,
 	attachments *usecase.GetMeetingAttachmentUseCase,
+	find *usecase.FindMeetingAttachmentUseCase,
 ) *MeetingService {
 	return &MeetingService{
 		upload:      upload,
 		status:      status,
 		list:        list,
 		attachments: attachments,
+		find:        find,
 	}
 }
 
@@ -307,6 +371,57 @@ func (reader *getFileStreamReader) Read(p []byte) (int, error) {
 
 func (reader *getFileStreamReader) Close() error {
 	return reader.stream.CloseSend()
+}
+
+func (client *MeetingClient) Find(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+	kind domain.AttachmentKind,
+	query string,
+) ([]dto.Match, error) {
+	stream, err := client.service.FindMeetingAttachment(
+		ctx,
+		meetingv1.FindMeetingAttachmentRequest_builder{
+			MeetingId: meetingID.String(),
+			Kind:      string(kind),
+			Query:     query,
+		}.Build(),
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	var matches []dto.Match
+
+	for {
+		resp, err := stream.Recv()
+
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return matches, nil
+			}
+			return nil, err
+		}
+
+		match := resp.GetMatch()
+
+		spans := make([]dto.Span, 0, len(match.GetSpans()))
+
+		for _, span := range match.GetSpans() {
+			spans = append(spans, dto.Span{
+				Start: int(span.GetStart()),
+				End:   int(span.GetEnd()),
+			})
+		}
+
+		matches = append(matches, dto.Match{
+			LineNumber: int(match.GetLineNumber()),
+			Snippet:    match.GetSnippet(),
+			Score:      float64(match.GetScore()),
+			Spans:      spans,
+		})
+	}
 }
 
 func (client *MeetingClient) Status(

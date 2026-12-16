@@ -14,6 +14,7 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/impl/background"
 	"github.com/nikimonax/go-smart-meets/internal/impl/object"
 	"github.com/nikimonax/go-smart-meets/internal/impl/repository"
+	"github.com/nikimonax/go-smart-meets/internal/impl/search"
 	"github.com/nikimonax/go-smart-meets/internal/impl/security"
 	"github.com/nikimonax/go-smart-meets/internal/impl/uow"
 )
@@ -23,6 +24,7 @@ func UseCaseModule() fx.Option {
 		"usecase",
 		fx.Provide(
 			providePasswordSecurity,
+			provideSearchStrategy,
 			provideObjectStorage,
 			providePgxUserRepository,
 			providePgxMeetingRepository,
@@ -36,8 +38,13 @@ func UseCaseModule() fx.Option {
 			usecase.NewGetMeetingStatusUseCase,
 			usecase.NewListMeetingsUseCase,
 			usecase.NewGetMeetingAttachmentUseCase,
+			usecase.NewFindMeetingAttachmentUseCase,
 		),
 	)
+}
+
+func provideSearchStrategy() interfaces.SearchStrategy {
+	return search.NewGrepSearchStrategy()
 }
 
 func providePasswordSecurity() interfaces.PasswordSecurity {

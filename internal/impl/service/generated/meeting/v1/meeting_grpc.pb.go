@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MeetingService_UploadAudio_FullMethodName          = "/meeting.v1.MeetingService/UploadAudio"
-	MeetingService_GetMeetingStatus_FullMethodName     = "/meeting.v1.MeetingService/GetMeetingStatus"
-	MeetingService_GetMeetingAttachment_FullMethodName = "/meeting.v1.MeetingService/GetMeetingAttachment"
-	MeetingService_ListMeetings_FullMethodName         = "/meeting.v1.MeetingService/ListMeetings"
+	MeetingService_UploadAudio_FullMethodName           = "/meeting.v1.MeetingService/UploadAudio"
+	MeetingService_GetMeetingStatus_FullMethodName      = "/meeting.v1.MeetingService/GetMeetingStatus"
+	MeetingService_GetMeetingAttachment_FullMethodName  = "/meeting.v1.MeetingService/GetMeetingAttachment"
+	MeetingService_ListMeetings_FullMethodName          = "/meeting.v1.MeetingService/ListMeetings"
+	MeetingService_FindMeetingAttachment_FullMethodName = "/meeting.v1.MeetingService/FindMeetingAttachment"
 )
 
 // MeetingServiceClient is the client API for MeetingService service.
@@ -33,6 +34,7 @@ type MeetingServiceClient interface {
 	GetMeetingStatus(ctx context.Context, in *GetMeetingStatusRequest, opts ...grpc.CallOption) (*GetMeetingStatusResponse, error)
 	GetMeetingAttachment(ctx context.Context, in *GetMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetMeetingAttachmentResponse], error)
 	ListMeetings(ctx context.Context, in *ListMeetingsRequest, opts ...grpc.CallOption) (*ListMeetingsResponse, error)
+	FindMeetingAttachment(ctx context.Context, in *FindMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FindMeetingAttachmentResponse], error)
 }
 
 type meetingServiceClient struct {
@@ -95,6 +97,25 @@ func (c *meetingServiceClient) ListMeetings(ctx context.Context, in *ListMeeting
 	return out, nil
 }
 
+func (c *meetingServiceClient) FindMeetingAttachment(ctx context.Context, in *FindMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FindMeetingAttachmentResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &MeetingService_ServiceDesc.Streams[2], MeetingService_FindMeetingAttachment_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[FindMeetingAttachmentRequest, FindMeetingAttachmentResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type MeetingService_FindMeetingAttachmentClient = grpc.ServerStreamingClient[FindMeetingAttachmentResponse]
+
 // MeetingServiceServer is the server API for MeetingService service.
 // All implementations must embed UnimplementedMeetingServiceServer
 // for forward compatibility.
@@ -103,6 +124,7 @@ type MeetingServiceServer interface {
 	GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error)
 	GetMeetingAttachment(*GetMeetingAttachmentRequest, grpc.ServerStreamingServer[GetMeetingAttachmentResponse]) error
 	ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error)
+	FindMeetingAttachment(*FindMeetingAttachmentRequest, grpc.ServerStreamingServer[FindMeetingAttachmentResponse]) error
 	mustEmbedUnimplementedMeetingServiceServer()
 }
 
@@ -124,6 +146,9 @@ func (UnimplementedMeetingServiceServer) GetMeetingAttachment(*GetMeetingAttachm
 }
 func (UnimplementedMeetingServiceServer) ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMeetings not implemented")
+}
+func (UnimplementedMeetingServiceServer) FindMeetingAttachment(*FindMeetingAttachmentRequest, grpc.ServerStreamingServer[FindMeetingAttachmentResponse]) error {
+	return status.Error(codes.Unimplemented, "method FindMeetingAttachment not implemented")
 }
 func (UnimplementedMeetingServiceServer) mustEmbedUnimplementedMeetingServiceServer() {}
 func (UnimplementedMeetingServiceServer) testEmbeddedByValue()                        {}
@@ -200,6 +225,17 @@ func _MeetingService_ListMeetings_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MeetingService_FindMeetingAttachment_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(FindMeetingAttachmentRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(MeetingServiceServer).FindMeetingAttachment(m, &grpc.GenericServerStream[FindMeetingAttachmentRequest, FindMeetingAttachmentResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type MeetingService_FindMeetingAttachmentServer = grpc.ServerStreamingServer[FindMeetingAttachmentResponse]
+
 // MeetingService_ServiceDesc is the grpc.ServiceDesc for MeetingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -225,6 +261,11 @@ var MeetingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "GetMeetingAttachment",
 			Handler:       _MeetingService_GetMeetingAttachment_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "FindMeetingAttachment",
+			Handler:       _MeetingService_FindMeetingAttachment_Handler,
 			ServerStreams: true,
 		},
 	},
