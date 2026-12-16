@@ -28,3 +28,7 @@ type SummaryMeeting struct {
 type GetMeetingStatus struct {
 	MeetingID domain.MeetingID
 }
+
+type ListMeetings struct {
+	UserID domain.UserID
+}

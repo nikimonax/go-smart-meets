@@ -94,12 +94,16 @@ type MeetingStatus struct {
 	LastError string
 }
 
-type Meeting struct {
+type MeetingInfo struct {
 	ID   MeetingID
 	Name string
 
 	CreatedBy UserID
 	CreatedAt time.Time
+}
+
+type Meeting struct {
+	MeetingInfo
 
 	Status      MeetingStatus
 	Attachments MeetingAttachments

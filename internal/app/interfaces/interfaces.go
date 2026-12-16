@@ -48,6 +48,7 @@ type UploadRepository interface {
 type MeetingRepository interface {
 	Add(ctx context.Context, meeting *domain.Meeting) error
 	Get(ctx context.Context, id domain.MeetingID) (*domain.Meeting, error)
+	List(ctx context.Context, userID domain.UserID) ([]*domain.MeetingInfo, error)
 	Save(ctx context.Context, meeting *domain.Meeting) error
 }
 

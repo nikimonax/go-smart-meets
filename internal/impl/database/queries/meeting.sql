@@ -31,6 +31,17 @@ SELECT
 FROM meetings
 WHERE id = $1;
 
+-- name: SelectUserMeetings :many
+SELECT
+	id,
+	name,
+	created_by,
+	created_at,
+	updated_at
+FROM meetings
+WHERE created_by = $1
+ORDER BY created_at DESC;
+
 -- name: UpdateMeeting :exec
 UPDATE meetings SET
 	name = $2,
@@ -44,18 +55,6 @@ WHERE id = $1;
 DELETE FROM meetings
 WHERE id = $1;
 
--- name: SelectMeetings :many
-SELECT
-	id,
-	name,
-	process_state,
-	process_step,
-	process_attempt,
-	process_last_error,
-	created_at,
-	updated_at
-FROM meetings
-ORDER BY created_at DESC;
 
 -- name: UpsertMeetingAttachment :exec
 INSERT INTO meeting_attachments (

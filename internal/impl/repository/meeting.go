@@ -72,6 +72,31 @@ func (repo *PgxMeetingRepository) Get(
 	return &meeting, nil
 }
 
+// List implements [interfaces.MeetingRepository].
+func (repo *PgxMeetingRepository) List(
+	ctx context.Context, userID domain.UserID,
+) ([]*domain.MeetingInfo, error) {
+	rows, err := repo.queries.SelectUserMeetings(ctx, userID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]*domain.MeetingInfo, 0, len(rows))
+
+	for _, row := range rows {
+		info := domain.MeetingInfo{
+			ID:        row.ID,
+			Name:      row.Name,
+			CreatedBy: row.CreatedBy,
+			CreatedAt: row.CreatedAt.Time,
+		}
+		result = append(result, &info)
+	}
+
+	return result, nil
+}
+
 // Save implements [interfaces.MeetingRepository].
 func (repo *PgxMeetingRepository) Save(
 	ctx context.Context,

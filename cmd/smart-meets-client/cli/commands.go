@@ -10,8 +10,10 @@ import (
 	"mime"
 	"os"
 	"path/filepath"
+	"time"
 	"uuid"
 
+	"github.com/olekukonko/tablewriter"
 	"golang.org/x/term"
 )
 
@@ -94,8 +96,31 @@ func (cmd *Load) Run(ctx *Context) (err error) {
 	return nil
 }
 
-// List struct {
-// } `cmd:"" help:"list all meetings"`
+type List struct{}
+
+func (cmd *List) Run(ctx *Context) error {
+	meetings, err := ctx.Meeting().List(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	table := tablewriter.NewWriter(os.Stdout)
+
+	table.Header([]string{"ID", "Name", "Created At"})
+
+	for _, meeting := range meetings {
+		table.Append([]string{
+			meeting.ID.String(),
+			meeting.Name,
+			meeting.CreatedAt.Format(time.RFC3339),
+		})
+	}
+
+	table.Render()
+
+	return nil
+}
 
 type Status struct {
 	ID string `arg:"" help:"meeting ID"`
