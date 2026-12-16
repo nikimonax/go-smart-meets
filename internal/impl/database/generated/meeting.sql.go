@@ -161,47 +161,39 @@ func (q *Queries) SelectMeetingAttachments(ctx context.Context, meetingID domain
 	return items, nil
 }
 
-const selectMeetings = `-- name: SelectMeetings :many
+const selectUserMeetings = `-- name: SelectUserMeetings :many
 SELECT
 	id,
 	name,
-	process_state,
-	process_step,
-	process_attempt,
-	process_last_error,
+	created_by,
 	created_at,
 	updated_at
 FROM meetings
+WHERE created_by = $1
 ORDER BY created_at DESC
 `
 
-type SelectMeetingsRow struct {
-	ID               domain.MeetingID
-	Name             string
-	ProcessState     domain.MeetingState
-	ProcessStep      domain.MeetingProcessStep
-	ProcessAttempt   int16
-	ProcessLastError string
-	CreatedAt        pgtype.Timestamptz
-	UpdatedAt        pgtype.Timestamptz
+type SelectUserMeetingsRow struct {
+	ID        domain.MeetingID
+	Name      string
+	CreatedBy domain.UserID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
-func (q *Queries) SelectMeetings(ctx context.Context) ([]SelectMeetingsRow, error) {
-	rows, err := q.db.Query(ctx, selectMeetings)
+func (q *Queries) SelectUserMeetings(ctx context.Context, createdBy domain.UserID) ([]SelectUserMeetingsRow, error) {
+	rows, err := q.db.Query(ctx, selectUserMeetings, createdBy)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []SelectMeetingsRow
+	var items []SelectUserMeetingsRow
 	for rows.Next() {
-		var i SelectMeetingsRow
+		var i SelectUserMeetingsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.ProcessState,
-			&i.ProcessStep,
-			&i.ProcessAttempt,
-			&i.ProcessLastError,
+			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

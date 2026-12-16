@@ -6,6 +6,8 @@ import (
 	"io"
 	"uuid"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,6 +23,7 @@ type MeetingService struct {
 
 	upload *usecase.CreateMeetingUseCase
 	status *usecase.GetMeetingStatusUseCase
+	list   *usecase.ListMeetingsUseCase
 }
 
 // UploadAudio implements [meetingv1.MeetingServiceServer].
@@ -85,6 +88,35 @@ func (service *MeetingService) GetMeetingStatus(
 	}.Build(), nil
 }
 
+// ListMeetings implements [meetingv1.MeetingServiceServer].
+func (service *MeetingService) ListMeetings(
+	ctx context.Context,
+	req *meetingv1.ListMeetingsRequest,
+) (*meetingv1.ListMeetingsResponse, error) {
+	infos, err := service.list.Execute(ctx, dto.ListMeetings{
+		UserID: uuid.Nil(), // TODO: take from middleware
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	meetings := make([]*meetingv1.MeetingInfo, 0, len(infos))
+
+	for _, info := range infos {
+		meetings = append(meetings, meetingv1.MeetingInfo_builder{
+			MeetingId: info.ID.String(),
+			Name:      info.Name,
+			CreatedBy: info.CreatedBy.String(),
+			CreatedAt: timestamppb.New(info.CreatedAt),
+		}.Build())
+	}
+
+	return meetingv1.ListMeetingsResponse_builder{
+		Meetings: meetings,
+	}.Build(), nil
+}
+
 func (service *MeetingService) AttachTo(registrar grpc.ServiceRegistrar) {
 	meetingv1.RegisterMeetingServiceServer(registrar, service)
 }
@@ -94,10 +126,12 @@ var _ meetingv1.MeetingServiceServer = (*MeetingService)(nil)
 func NewMeetingService(
 	upload *usecase.CreateMeetingUseCase,
 	status *usecase.GetMeetingStatusUseCase,
+	list *usecase.ListMeetingsUseCase,
 ) *MeetingService {
 	return &MeetingService{
 		upload: upload,
 		status: status,
+		list:   list,
 	}
 }
 
@@ -162,6 +196,41 @@ func (client *MeetingClient) Status(
 		Attempt:   int16(resp.GetAttempt()),
 		LastError: resp.GetLastError(),
 	}, nil
+}
+
+func (client *MeetingClient) List(
+	ctx context.Context,
+) ([]*domain.MeetingInfo, error) {
+	resp, err := client.service.ListMeetings(ctx, meetingv1.ListMeetingsRequest_builder{}.Build())
+
+	if err != nil {
+		return nil, err
+	}
+
+	infos := make([]*domain.MeetingInfo, 0, len(resp.GetMeetings()))
+
+	for _, meeting := range resp.GetMeetings() {
+		meetingID, err := uuid.Parse(meeting.GetMeetingId())
+
+		if err != nil {
+			return nil, err
+		}
+
+		userID, err := uuid.Parse(meeting.GetCreatedBy())
+
+		if err != nil {
+			return nil, err
+		}
+
+		infos = append(infos, &domain.MeetingInfo{
+			ID:        meetingID,
+			Name:      meeting.GetName(),
+			CreatedBy: userID,
+			CreatedAt: meeting.GetCreatedAt().AsTime(),
+		})
+	}
+
+	return infos, nil
 }
 
 func NewMeetingClient(cc grpc.ClientConnInterface) *MeetingClient {

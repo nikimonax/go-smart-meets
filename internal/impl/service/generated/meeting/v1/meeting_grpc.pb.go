@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	MeetingService_UploadAudio_FullMethodName      = "/meeting.v1.MeetingService/UploadAudio"
 	MeetingService_GetMeetingStatus_FullMethodName = "/meeting.v1.MeetingService/GetMeetingStatus"
+	MeetingService_ListMeetings_FullMethodName     = "/meeting.v1.MeetingService/ListMeetings"
 )
 
 // MeetingServiceClient is the client API for MeetingService service.
@@ -29,6 +30,7 @@ const (
 type MeetingServiceClient interface {
 	UploadAudio(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadAudioRequest, UploadAudioResponse], error)
 	GetMeetingStatus(ctx context.Context, in *GetMeetingStatusRequest, opts ...grpc.CallOption) (*GetMeetingStatusResponse, error)
+	ListMeetings(ctx context.Context, in *ListMeetingsRequest, opts ...grpc.CallOption) (*ListMeetingsResponse, error)
 }
 
 type meetingServiceClient struct {
@@ -62,12 +64,23 @@ func (c *meetingServiceClient) GetMeetingStatus(ctx context.Context, in *GetMeet
 	return out, nil
 }
 
+func (c *meetingServiceClient) ListMeetings(ctx context.Context, in *ListMeetingsRequest, opts ...grpc.CallOption) (*ListMeetingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMeetingsResponse)
+	err := c.cc.Invoke(ctx, MeetingService_ListMeetings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MeetingServiceServer is the server API for MeetingService service.
 // All implementations must embed UnimplementedMeetingServiceServer
 // for forward compatibility.
 type MeetingServiceServer interface {
 	UploadAudio(grpc.ClientStreamingServer[UploadAudioRequest, UploadAudioResponse]) error
 	GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error)
+	ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error)
 	mustEmbedUnimplementedMeetingServiceServer()
 }
 
@@ -83,6 +96,9 @@ func (UnimplementedMeetingServiceServer) UploadAudio(grpc.ClientStreamingServer[
 }
 func (UnimplementedMeetingServiceServer) GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMeetingStatus not implemented")
+}
+func (UnimplementedMeetingServiceServer) ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMeetings not implemented")
 }
 func (UnimplementedMeetingServiceServer) mustEmbedUnimplementedMeetingServiceServer() {}
 func (UnimplementedMeetingServiceServer) testEmbeddedByValue()                        {}
@@ -130,6 +146,24 @@ func _MeetingService_GetMeetingStatus_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MeetingService_ListMeetings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMeetingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeetingServiceServer).ListMeetings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeetingService_ListMeetings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeetingServiceServer).ListMeetings(ctx, req.(*ListMeetingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MeetingService_ServiceDesc is the grpc.ServiceDesc for MeetingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -140,6 +174,10 @@ var MeetingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMeetingStatus",
 			Handler:    _MeetingService_GetMeetingStatus_Handler,
+		},
+		{
+			MethodName: "ListMeetings",
+			Handler:    _MeetingService_ListMeetings_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

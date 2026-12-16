@@ -32,6 +32,10 @@ type Meeting interface {
 		ctx context.Context,
 		id domain.MeetingID,
 	) (domain.MeetingStatus, error)
+
+	List(
+		ctx context.Context,
+	) ([]*domain.MeetingInfo, error)
 }
 
 type Client struct {
