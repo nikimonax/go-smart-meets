@@ -2,6 +2,9 @@ package repository
 
 import (
 	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
@@ -26,7 +29,7 @@ func (repo *PgxUserRepository) Get(ctx context.Context, id domain.UserID) (*doma
 	data, err := repo.queries.SelectUser(ctx, id)
 
 	if err != nil {
-		return nil, err
+		return nil, repo.mapError(err)
 	}
 
 	return &domain.User{
@@ -34,6 +37,32 @@ func (repo *PgxUserRepository) Get(ctx context.Context, id domain.UserID) (*doma
 		Usename:      data.Username,
 		PasswordHash: data.PasswordHash,
 	}, nil
+}
+
+// GetByUsername implements [interfaces.UserRepository].
+func (repo *PgxUserRepository) GetByUsername(
+	ctx context.Context,
+	username string,
+) (*domain.User, error) {
+	data, err := repo.queries.SelectUserByUsername(ctx, username)
+
+	if err != nil {
+		return nil, repo.mapError(err)
+	}
+
+	return &domain.User{
+		ID:           data.ID,
+		Usename:      data.Username,
+		PasswordHash: data.PasswordHash,
+	}, nil
+}
+
+func (repo *PgxUserRepository) mapError(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return interfaces.ErrNotFound
+	}
+
+	return err
 }
 
 var _ interfaces.UserRepository = (*PgxUserRepository)(nil)
