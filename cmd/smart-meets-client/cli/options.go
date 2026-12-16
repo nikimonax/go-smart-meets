@@ -8,6 +8,7 @@ type Options struct {
 	Config string `short:"c" type:"existingfile" help:"config file path"`
 
 	Register Register `cmd:"" help:"register new user"`
+	Login    Login    `cmd:"" help:"login and store tokens in the OS keyring"`
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 	Status   Status   `cmd:"" help:"show current meeting process status"`
 	List     List     `cmd:"" help:"list all meetings"`
