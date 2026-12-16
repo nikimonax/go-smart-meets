@@ -9,8 +9,8 @@ import (
 	"github.com/knadh/koanf/parsers/toml"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/providers/structs"
+	"github.com/knadh/koanf/v2"
 
-	"github.com/nikimonax/go-smart-meets/internal/shared/koanf"
 	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
 )
 
