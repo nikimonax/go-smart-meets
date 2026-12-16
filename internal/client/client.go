@@ -19,6 +19,11 @@ type User interface {
 		ctx context.Context,
 		username, password string,
 	) (domain.UserID, error)
+
+	Login(
+		ctx context.Context,
+		username, password string,
+	) (dto.TokenPair, error)
 }
 
 type Meeting interface {

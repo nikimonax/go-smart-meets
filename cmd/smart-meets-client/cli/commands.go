@@ -18,6 +18,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
+	"github.com/nikimonax/go-smart-meets/internal/client"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -49,6 +50,45 @@ func (cmd *Register) Run(ctx *Context) error {
 	}
 
 	fmt.Println(userID)
+
+	return nil
+}
+
+type Login struct {
+	Username string `arg:"" help:"username to login as"`
+}
+
+func (cmd *Login) Run(ctx *Context) error {
+	fmt.Print("Enter password: ")
+
+	passwordRaw, err := term.ReadPassword(int(os.Stdin.Fd()))
+
+	fmt.Println() // new line
+
+	if err != nil {
+		return err
+	}
+
+	password := string(passwordRaw)
+
+	if password == "" {
+		return errors.New("password is empty")
+	}
+
+	tokens, err := ctx.User().Login(ctx, cmd.Username, password)
+
+	if err != nil {
+		return err
+	}
+
+	if err := client.SaveTokens(cmd.Username, client.Tokens{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+	}); err != nil {
+		return fmt.Errorf("save tokens to keyring: %w", err)
+	}
+
+	fmt.Printf("logged in as %s\n", cmd.Username)
 
 	return nil
 }
