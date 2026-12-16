@@ -3,6 +3,7 @@ package interfaces
 import (
 	"context"
 	"io"
+	"time"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
@@ -42,9 +43,32 @@ type ObjectStorage interface {
 	// Delete(ctx context.Context, url domain.FileURL) error
 }
 
+// TokenIssuer issues access and refresh tokens for a user.
+type TokenIssuer interface {
+	// Issue returns a fresh pair of access and refresh tokens for the user.
+	Issue(ctx context.Context, userID domain.UserID) (dto.TokenPair, error)
+	// VerifyAccessToken validates the access token and returns its subject (user ID).
+	VerifyAccessToken(ctx context.Context, token string) (domain.UserID, error)
+	// RefreshTokenTTL returns how long refresh tokens issued by this issuer live.
+	RefreshTokenTTL() time.Duration
+}
+
+// RefreshTokenStore persists refresh tokens (e.g. in Redis).
+type RefreshTokenStore interface {
+	// Save stores the refresh token for the user with the given TTL.
+	Save(ctx context.Context, token string, userID domain.UserID, ttl time.Duration) error
+	// Get returns the user ID the refresh token was issued for.
+	Get(ctx context.Context, token string) (domain.UserID, error)
+	// Delete revokes the refresh token (e.g. after it has been used or on logout).
+	Delete(ctx context.Context, token string) error
+}
+
 type UserRepository interface {
 	Add(ctx context.Context, user *domain.User) error
+	// Get returns [ErrNotFound] if the user does not exist.
 	Get(ctx context.Context, id domain.UserID) (*domain.User, error)
+	// GetByUsername returns [ErrNotFound] if the user does not exist.
+	GetByUsername(ctx context.Context, username string) (*domain.User, error)
 }
 
 type UploadRepository interface {

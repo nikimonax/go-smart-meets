@@ -13,3 +13,8 @@ INSERT INTO users (
 SELECT id, username, password_hash, created_at
 FROM users
 WHERE id = $1;
+
+-- name: SelectUserByUsername :one
+SELECT id, username, password_hash, created_at
+FROM users
+WHERE username = $1;

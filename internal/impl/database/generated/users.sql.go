@@ -51,3 +51,21 @@ func (q *Queries) SelectUser(ctx context.Context, id domain.UserID) (User, error
 	)
 	return i, err
 }
+
+const selectUserByUsername = `-- name: SelectUserByUsername :one
+SELECT id, username, password_hash, created_at
+FROM users
+WHERE username = $1
+`
+
+func (q *Queries) SelectUserByUsername(ctx context.Context, username string) (User, error) {
+	row := q.db.QueryRow(ctx, selectUserByUsername, username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.PasswordHash,
+		&i.CreatedAt,
+	)
+	return i, err
+}
