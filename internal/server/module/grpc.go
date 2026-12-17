@@ -6,10 +6,13 @@ import (
 	"log/slog"
 	"net"
 
+	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
+	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"go.uber.org/fx"
 	"google.golang.org/grpc"
 
+	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
 	"github.com/nikimonax/go-smart-meets/internal/lib/fxutil"
@@ -69,11 +72,24 @@ func interceptorLogger(l *slog.Logger) logging.Logger {
 
 func provideGrpcServer(
 	logger *slog.Logger,
+	issuer interfaces.TokenIssuer,
 ) *grpc.Server {
+	grpcLogger := interceptorLogger(logger.With("module", "grpc"))
+	grpcAuth := service.AuthInterceptor(issuer)
+
 	return grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
-			logging.UnaryServerInterceptor(
-				interceptorLogger(logger.With("module", "grpc")),
+			logging.UnaryServerInterceptor(grpcLogger),
+			selector.UnaryServerInterceptor(
+				auth.UnaryServerInterceptor(grpcAuth),
+				selector.MatchFunc(service.MatchNotPublic),
+			),
+		),
+		grpc.ChainStreamInterceptor(
+			logging.StreamServerInterceptor(grpcLogger),
+			selector.StreamServerInterceptor(
+				auth.StreamServerInterceptor(grpcAuth),
+				selector.MatchFunc(service.MatchNotPublic),
 			),
 		),
 	)
