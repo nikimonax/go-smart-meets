@@ -18,7 +18,6 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
-	"github.com/nikimonax/go-smart-meets/internal/client"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -81,10 +80,11 @@ func (cmd *Login) Run(ctx *Context) error {
 		return err
 	}
 
-	if err := client.SaveTokens(cmd.Username, client.Tokens{
-		AccessToken:  tokens.AccessToken,
-		RefreshToken: tokens.RefreshToken,
-	}); err != nil {
+	if err := ctx.Tokens().Save(
+		cmd.Username,
+		tokens.AccessToken,
+		tokens.RefreshToken,
+	); err != nil {
 		return fmt.Errorf("save tokens to keyring: %w", err)
 	}
 

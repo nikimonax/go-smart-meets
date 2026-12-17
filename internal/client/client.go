@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"io"
+	"os/user"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -11,7 +12,9 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/client/config"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
+
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
+	"github.com/nikimonax/go-smart-meets/internal/impl/token"
 )
 
 type User interface {
@@ -57,13 +60,26 @@ type Meeting interface {
 	) ([]dto.Match, error)
 }
 
+type Tokens interface {
+	Save(
+		username string,
+		accesss string,
+		refresh string,
+	) error
+}
+
 type Client struct {
-	cfg  *config.Config
-	conn *grpc.ClientConn
+	cfg    *config.Config
+	conn   *grpc.ClientConn
+	tokens Tokens
 }
 
 func (client *Client) User() User {
 	return service.NewUserClient(client.conn)
+}
+
+func (client *Client) Tokens() Tokens {
+	return client.tokens
 }
 
 func (client *Client) Meeting() Meeting {
@@ -79,22 +95,36 @@ func New(cfg *config.Config) (*Client, error) {
 		return nil, err
 	}
 
-	var creds credentials.TransportCredentials
+	u, err := user.Current()
+
+	if err != nil {
+		return nil, err
+	}
+
+	tokens := token.NewKeyringStore(
+		u.Username,
+		"go-smart-meets",
+	)
+
+	var transportCreds credentials.TransportCredentials
 
 	if cfg.Server.TLS.Enabled {
-		creds = credentials.NewTLS(cfg.Server.TLS.Build())
+		transportCreds = credentials.NewTLS(cfg.Server.TLS.Build())
 	} else {
-		creds = insecure.NewCredentials()
+		transportCreds = insecure.NewCredentials()
 	}
+
+	rpcCreds := service.NewTokenCredentials(tokens, cfg.Server.TLS.Enabled)
 
 	conn, err := grpc.NewClient(
 		cfg.Server.Address,
-		grpc.WithTransportCredentials(creds),
+		grpc.WithTransportCredentials(transportCreds),
+		grpc.WithPerRPCCredentials(rpcCreds),
 	)
 
 	if err != nil {
 		return nil, err
 	}
 
-	return &Client{cfg: cfg, conn: conn}, nil
+	return &Client{cfg: cfg, conn: conn, tokens: tokens}, nil
 }
