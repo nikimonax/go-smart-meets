@@ -26,6 +26,7 @@ type SummaryMeeting struct {
 }
 
 type GetMeetingAttachment struct {
+	UserID    domain.UserID
 	MeetingID domain.MeetingID
 	Kind      domain.AttachmentKind
 }
@@ -37,6 +38,7 @@ type GetMeetingAttachmentResult struct {
 }
 
 type FindMeetingAttachment struct {
+	UserID    domain.UserID
 	MeetingID domain.MeetingID
 	Kind      domain.AttachmentKind
 	Query     string
@@ -55,6 +57,7 @@ type Match struct {
 }
 
 type GetMeetingStatus struct {
+	UserID    domain.UserID
 	MeetingID domain.MeetingID
 }
 

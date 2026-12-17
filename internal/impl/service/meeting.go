@@ -15,6 +15,7 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
+
 	meetingv1 "github.com/nikimonax/go-smart-meets/internal/impl/service/generated/meeting/v1"
 )
 
@@ -50,8 +51,14 @@ func (service *MeetingService) UploadAudio(
 
 	metadata := firstReq.GetMetadata()
 
+	userID, err := UserIDFromContext(stream.Context())
+
+	if err != nil {
+		return err
+	}
+
 	res, err := service.upload.Execute(stream.Context(), dto.CreateMeeting{
-		UserID:             uuid.Nil(), // TODO: take from middleware
+		UserID:             userID,
 		AudioContentStream: &uploadStreamReader{stream: stream},
 		AudioContentType:   metadata.GetMimeType(),
 	})
@@ -86,7 +93,14 @@ func (service *MeetingService) GetMeetingAttachment(
 		)
 	}
 
+	userID, err := UserIDFromContext(stream.Context())
+
+	if err != nil {
+		return err
+	}
+
 	result, err := service.attachments.Execute(stream.Context(), dto.GetMeetingAttachment{
+		UserID:    userID,
 		MeetingID: meetingID,
 		Kind:      kind,
 	})
@@ -156,7 +170,14 @@ func (service *MeetingService) FindMeetingAttachment(
 		return status.Error(codes.InvalidArgument, "query is empty")
 	}
 
+	userID, err := UserIDFromContext(stream.Context())
+
+	if err != nil {
+		return err
+	}
+
 	matches, err := service.find.Execute(stream.Context(), dto.FindMeetingAttachment{
+		UserID:    userID,
 		MeetingID: meetingID,
 		Kind:      kind,
 		Query:     req.GetQuery(),
@@ -202,7 +223,16 @@ func (service *MeetingService) GetMeetingStatus(
 		return nil, status.Error(codes.InvalidArgument, "invalid meeting id")
 	}
 
-	stats, err := service.status.Execute(ctx, dto.GetMeetingStatus{MeetingID: meetingID})
+	userID, err := UserIDFromContext(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	stats, err := service.status.Execute(ctx, dto.GetMeetingStatus{
+		UserID:    userID,
+		MeetingID: meetingID,
+	})
 
 	if err != nil {
 		return nil, err
@@ -221,8 +251,14 @@ func (service *MeetingService) ListMeetings(
 	ctx context.Context,
 	req *meetingv1.ListMeetingsRequest,
 ) (*meetingv1.ListMeetingsResponse, error) {
+	userID, err := UserIDFromContext(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
 	infos, err := service.list.Execute(ctx, dto.ListMeetings{
-		UserID: uuid.Nil(), // TODO: take from middleware
+		UserID: userID,
 	})
 
 	if err != nil {
