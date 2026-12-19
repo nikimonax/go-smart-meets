@@ -21,6 +21,7 @@ type UserService struct {
 	register *usecase.RegisterUserUseCase
 	login    *usecase.LoginUserUseCase
 	refresh  *usecase.RefreshUserUseCase
+	logout   *usecase.LogoutUserUseCase
 }
 
 // Register implements [userv1.UserServiceServer].
@@ -83,6 +84,22 @@ func (service *UserService) Refresh(
 	}.Build(), nil
 }
 
+// Logout implements [userv1.UserServiceServer].
+func (service *UserService) Logout(
+	ctx context.Context,
+	req *userv1.LogoutRequest,
+) (*userv1.LogoutResponse, error) {
+	if err := service.logout.Execute(ctx, req.GetRefreshToken()); err != nil {
+		if errors.Is(err, usecase.ErrInvalidRefreshToken) {
+			return nil, status.Error(codes.InvalidArgument, "missing refresh token")
+		}
+
+		return nil, err
+	}
+
+	return userv1.LogoutResponse_builder{}.Build(), nil
+}
+
 func (service *UserService) AttachTo(registrar grpc.ServiceRegistrar) {
 	userv1.RegisterUserServiceServer(registrar, service)
 }
@@ -93,12 +110,14 @@ func NewUserService(
 	register *usecase.RegisterUserUseCase,
 	login *usecase.LoginUserUseCase,
 	refresh *usecase.RefreshUserUseCase,
+	logout *usecase.LogoutUserUseCase,
 ) *UserService {
 
 	return &UserService{
 		register: register,
 		login:    login,
 		refresh:  refresh,
+		logout:   logout,
 	}
 }
 
@@ -167,4 +186,17 @@ func (client *UserClient) Refresh(
 		AccessToken:  resp.GetAccessToken(),
 		RefreshToken: resp.GetRefreshToken(),
 	}, nil
+}
+
+func (client *UserClient) Logout(
+	ctx context.Context,
+	refreshToken string,
+) error {
+	req := userv1.LogoutRequest_builder{
+		RefreshToken: refreshToken,
+	}.Build()
+
+	_, err := client.service.Logout(ctx, req)
+
+	return err
 }

@@ -39,6 +39,7 @@ func UseCaseModule() fx.Option {
 			usecase.NewRegisterUserUseCase,
 			usecase.NewLoginUserUseCase,
 			usecase.NewRefreshUserUseCase,
+			usecase.NewLogoutUserUseCase,
 			usecase.NewCreateMeetingUseCase,
 			usecase.NewTranscribeMeetingUseCase,
 			usecase.NewSummaryMeetingUseCase,
