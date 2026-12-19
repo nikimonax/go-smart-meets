@@ -46,8 +46,8 @@ linters:
           deny:
             - pkg: github.com/nikimonax/go-smart-meets/internal/server
               desc: impl must not depend on server
-            - pkg: github.com/nikimonax/go-smart-meets/internal/lib
-              desc: impl must not depend on lib
+            - pkg: github.com/nikimonax/go-smart-meets/internal/client
+              desc: impl must not depend on server
             - pkg: github.com/nikimonax/go-smart-meets/internal/testing
               desc: impl must not depend on testing helpers
             - pkg: github.com/nikimonax/go-smart-meets/cmd
@@ -64,8 +64,18 @@ linters:
     goconst:
       ignore-tests: true
 
+    errcheck:
+      exclude-functions:
+        - fmt.Print
+        - fmt.Printf
+        - fmt.Println
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+
     dupl:
-      threshold: 100
+      # default range flags small structurally-similar use case wrappers
+      threshold: 250
 
     revive:
       enable-default-rules: true

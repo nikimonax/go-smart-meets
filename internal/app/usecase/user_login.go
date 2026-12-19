@@ -57,10 +57,7 @@ func (usecase *LoginUserUseCase) Execute(
 		return dto.LoginUserResult{}, err
 	}
 
-	return dto.LoginUserResult{
-		AccessToken:  pair.AccessToken,
-		RefreshToken: pair.RefreshToken,
-	}, nil
+	return dto.LoginUserResult(pair), nil
 }
 
 func NewLoginUserUseCase(

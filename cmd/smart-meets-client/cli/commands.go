@@ -181,14 +181,18 @@ func (cmd *List) Run(ctx *Context) error {
 	table.Header([]string{"ID", "Name", "Created At"})
 
 	for _, meeting := range meetings {
-		table.Append([]string{
+		if err := table.Append([]string{
 			meeting.ID.String(),
 			meeting.Name,
 			meeting.CreatedAt.Format(time.RFC3339),
-		})
+		}); err != nil {
+			return err
+		}
 	}
 
-	table.Render()
+	if err := table.Render(); err != nil {
+		return err
+	}
 
 	return nil
 }

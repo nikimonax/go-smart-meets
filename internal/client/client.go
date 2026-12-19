@@ -68,7 +68,7 @@ type Meeting interface {
 type Tokens interface {
 	Save(
 		username string,
-		accesss string,
+		access string,
 		refresh string,
 	) error
 

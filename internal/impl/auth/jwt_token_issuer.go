@@ -36,7 +36,7 @@ func NewJWTTokenIssuer(
 
 // Issue implements [interfaces.TokenIssuer].
 func (issuer *JWTTokenIssuer) Issue(
-	ctx context.Context,
+	_ context.Context,
 	userID domain.UserID,
 ) (dto.TokenPair, error) {
 	now := time.Now()
@@ -68,7 +68,7 @@ func (issuer *JWTTokenIssuer) Issue(
 
 // VerifyAccessToken implements [interfaces.TokenIssuer].
 func (issuer *JWTTokenIssuer) VerifyAccessToken(
-	ctx context.Context,
+	_ context.Context,
 	token string,
 ) (domain.UserID, error) {
 	claims := &jwt.RegisteredClaims{}

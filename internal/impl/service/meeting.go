@@ -249,7 +249,7 @@ func (service *MeetingService) GetMeetingStatus(
 // ListMeetings implements [meetingv1.MeetingServiceServer].
 func (service *MeetingService) ListMeetings(
 	ctx context.Context,
-	req *meetingv1.ListMeetingsRequest,
+	_ *meetingv1.ListMeetingsRequest,
 ) (*meetingv1.ListMeetingsResponse, error) {
 	userID, err := UserIDFromContext(ctx)
 

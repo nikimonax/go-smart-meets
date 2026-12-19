@@ -2,6 +2,7 @@ package token
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/zalando/go-keyring"
 
@@ -39,7 +40,7 @@ func (store *KeyringStore) Save(username, access, refresh string) error {
 func (store *KeyringStore) Load() (service.Tokens, error) {
 	data, err := keyring.Get(store.service, store.user)
 
-	if err == keyring.ErrNotFound {
+	if errors.Is(err, keyring.ErrNotFound) {
 		return service.Tokens{}, service.ErrNotLoggedIn
 	}
 
@@ -59,7 +60,7 @@ func (store *KeyringStore) Load() (service.Tokens, error) {
 func (store *KeyringStore) Delete() error {
 	err := keyring.Delete(store.service, store.user)
 
-	if err == keyring.ErrNotFound {
+	if errors.Is(err, keyring.ErrNotFound) {
 		return nil
 	}
 
