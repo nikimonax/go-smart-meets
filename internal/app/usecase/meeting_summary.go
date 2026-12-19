@@ -7,6 +7,7 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
+	"github.com/nikimonax/go-smart-meets/internal/app/usecase/helper"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -20,18 +21,15 @@ type SummaryMeetingUseCase struct {
 	uow     interfaces.UnitOfWork
 	objects interfaces.ObjectStorage
 	summary interfaces.SummaryClient
+
+	uploader *helper.Uploader
 }
 
 func (usecase *SummaryMeetingUseCase) Execute(
 	ctx context.Context,
 	data dto.SummaryMeeting,
 ) (errs error) {
-	var (
-		summaryObjectKey = domain.NewObjectKey()
-		summaryUploadID  domain.UploadID
-
-		meeting *domain.Meeting
-	)
+	var meeting *domain.Meeting
 
 	// 1. get meeting
 	err := usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
@@ -90,69 +88,21 @@ func (usecase *SummaryMeetingUseCase) Execute(
 		"summary done",
 		"transcription_key", meeting.Attachments.Transcription.Key,
 	)
-	usecase.logger.InfoContext(ctx, "new summary upload", "upload_id", summaryUploadID)
 
-	// 4. create summary upload
-	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
-		upload := domain.NewObjectUpload(summaryObjectKey)
-
-		if err := tr.Uploads.Add(ctx, upload); err != nil {
-			return err
-		}
-
-		summaryUploadID = upload.ID
-		return nil
-	})
-
-	if err != nil {
-		return err
-	}
-
-	// 5. upload to object storage
-	uploadResult, err := usecase.objects.Upload(ctx, &dto.ObjectUploadParams{
-		Key:           summaryObjectKey,
-		ContentStream: summaryReader,
-		ContentType:   "text/plain",
-	})
-	// TODO: verify sha256 after upload
+	// 4. upload summary and attach it to the meeting
+	err = usecase.uploader.Upload(
+		ctx,
+		helper.UploadParams{
+			ContentStream: summaryReader,
+			ContentType:   "text/plain",
+		},
+		func(tr interfaces.Transactional, summaryMetadata domain.ObjectMetadata) error {
+			meeting.SetSummaryMetadata(summaryMetadata)
+			return tr.Meetings.Save(ctx, meeting)
+		},
+	)
 
 	if err != nil {
-		return err
-	}
-
-	usecase.logger.InfoContext(ctx, "summary upload done", "upload_id", summaryUploadID)
-
-	// 6. attach summary to the meeting
-	err = usecase.uow.RunInTx(ctx, func(tr interfaces.Transactional) error {
-		// 6.1 mark upload as completed
-		upload, err := tr.Uploads.Get(ctx, summaryUploadID)
-
-		if err != nil {
-			return err
-		}
-
-		if err := upload.MarkCompleted(); err != nil {
-			return err
-		}
-
-		if err := tr.Uploads.Save(ctx, upload); err != nil {
-			return err
-		}
-
-		// 6.2 add summary metadata
-		meeting.SetSummaryMetadata(domain.ObjectMetadata{
-			Key:         summaryObjectKey,
-			ContentType: "text/plain",
-			Size:        uploadResult.Size,
-			SHA256:      uploadResult.SHA256,
-		})
-
-		return tr.Meetings.Save(ctx, meeting)
-	})
-
-	if err != nil {
-		// cleanup is performed periodically in the background. (TODO)
-		usecase.logger.WarnContext(ctx, "possible orphan object", "object_key", summaryObjectKey)
 		return err
 	}
 
@@ -168,9 +118,10 @@ func NewSummaryMeetingUseCase(
 	summary interfaces.SummaryClient,
 ) *SummaryMeetingUseCase {
 	return &SummaryMeetingUseCase{
-		logger:  logger,
-		uow:     uow,
-		objects: objects,
-		summary: summary,
+		logger:   logger,
+		uow:      uow,
+		objects:  objects,
+		summary:  summary,
+		uploader: helper.NewUploader(logger, uow, objects),
 	}
 }
