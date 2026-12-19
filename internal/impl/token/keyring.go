@@ -66,4 +66,4 @@ func (store *KeyringStore) Delete() error {
 	return err
 }
 
-var _ service.TokenProvider = (*KeyringStore)(nil)
+var _ service.TokenStore = (*KeyringStore)(nil)

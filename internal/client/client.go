@@ -116,10 +116,22 @@ func New(cfg *config.Config) (*Client, error) {
 
 	rpcCreds := service.NewTokenCredentials(tokens, cfg.Server.TLS.Enabled)
 
+	refresh := func(
+		ctx context.Context,
+		cc grpc.ClientConnInterface,
+		refreshToken string,
+	) (dto.TokenPair, error) {
+		return service.NewUserClient(cc).Refresh(ctx, refreshToken)
+	}
+
+	refreshing := service.NewRefreshInterceptor(tokens, refresh)
+
 	conn, err := grpc.NewClient(
 		cfg.Server.Address,
 		grpc.WithTransportCredentials(transportCreds),
 		grpc.WithPerRPCCredentials(rpcCreds),
+		grpc.WithChainUnaryInterceptor(refreshing.Unary()),
+		grpc.WithChainStreamInterceptor(refreshing.Stream()),
 	)
 
 	if err != nil {
