@@ -5,7 +5,7 @@ services:
     image: postgres:18
     restart: unless-stopped
     ports:
-      - ${DATABASE_HOST:?}:${DATABASE_PORT:?}:5432
+      - ${DATABASE_PORT:?}:5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
