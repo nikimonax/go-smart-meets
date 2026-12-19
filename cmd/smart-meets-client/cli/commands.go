@@ -19,6 +19,7 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
+	"github.com/nikimonax/go-smart-meets/internal/impl/service"
 )
 
 type Register struct {
@@ -89,6 +90,32 @@ func (cmd *Login) Run(ctx *Context) error {
 	}
 
 	fmt.Printf("logged in as %s\n", cmd.Username)
+
+	return nil
+}
+
+type Logout struct{}
+
+func (cmd *Logout) Run(ctx *Context) error {
+	tokens, err := ctx.Tokens().Load()
+
+	if err != nil {
+		if errors.Is(err, service.ErrNotLoggedIn) {
+			return errors.New("not logged in")
+		}
+
+		return err
+	}
+
+	if err := ctx.User().Logout(ctx, tokens.RefreshToken); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: revoke refresh token: %v\n", err)
+	}
+
+	if err := ctx.Tokens().Delete(); err != nil {
+		return fmt.Errorf("delete tokens from keyring: %w", err)
+	}
+
+	fmt.Println("logged out")
 
 	return nil
 }

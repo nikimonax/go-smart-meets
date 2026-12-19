@@ -103,7 +103,7 @@ func (interceptor *RefreshInterceptor) Stream() grpc.StreamClientInterceptor {
 // canRefresh reports whether a failed call may be retried after
 // refreshing: only protected methods fail with `Unauthenticated`
 // when the access token is expired or invalid. Public methods
-// (register, login, refresh) must not trigger a refresh.
+// (register, login, refresh, logout) must not trigger a refresh.
 func (interceptor *RefreshInterceptor) canRefresh(
 	method string,
 	err error,

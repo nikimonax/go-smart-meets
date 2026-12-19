@@ -17,6 +17,7 @@ var publicMethods = map[string]struct{}{
 	userv1.UserService_Register_FullMethodName: {},
 	userv1.UserService_Login_FullMethodName:    {},
 	userv1.UserService_Refresh_FullMethodName:  {},
+	userv1.UserService_Logout_FullMethodName:   {},
 }
 
 func MatchNotPublic(_ context.Context, callMeta interceptors.CallMeta) bool {

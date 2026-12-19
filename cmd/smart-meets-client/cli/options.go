@@ -9,6 +9,7 @@ type Options struct {
 
 	Register Register `cmd:"" help:"register new user"`
 	Login    Login    `cmd:"" help:"login and store tokens in the OS keyring"`
+	Logout   Logout   `cmd:"" help:"revoke the refresh token and drop stored tokens"`
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 	Status   Status   `cmd:"" help:"show current meeting process status"`
 	List     List     `cmd:"" help:"list all meetings"`

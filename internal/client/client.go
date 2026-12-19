@@ -27,6 +27,11 @@ type User interface {
 		ctx context.Context,
 		username, password string,
 	) (dto.TokenPair, error)
+
+	Logout(
+		ctx context.Context,
+		refreshToken string,
+	) error
 }
 
 type Meeting interface {
@@ -66,6 +71,10 @@ type Tokens interface {
 		accesss string,
 		refresh string,
 	) error
+
+	Load() (service.Tokens, error)
+
+	Delete() error
 }
 
 type Client struct {
