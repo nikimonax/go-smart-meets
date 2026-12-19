@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
@@ -15,6 +16,7 @@ import (
 var publicMethods = map[string]struct{}{
 	userv1.UserService_Register_FullMethodName: {},
 	userv1.UserService_Login_FullMethodName:    {},
+	userv1.UserService_Refresh_FullMethodName:  {},
 }
 
 func MatchNotPublic(_ context.Context, callMeta interceptors.CallMeta) bool {
@@ -34,6 +36,10 @@ func AuthInterceptor(issuer interfaces.TokenIssuer) auth.AuthFunc {
 		userID, err := issuer.VerifyAccessToken(ctx, token)
 
 		if err != nil {
+			if errors.Is(err, interfaces.ErrExpiredToken) {
+				return nil, status.Error(codes.Unauthenticated, "access token expired")
+			}
+
 			return nil, status.Error(codes.Unauthenticated, "invalid access token")
 		}
 

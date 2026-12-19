@@ -89,20 +89,20 @@ func (issuer *JWTTokenIssuer) VerifyAccessToken(
 
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return domain.UserID{}, ErrExpiredToken
+			return domain.UserID{}, interfaces.ErrExpiredToken
 		}
 
-		return domain.UserID{}, ErrInvalidToken
+		return domain.UserID{}, interfaces.ErrInvalidToken
 	}
 
 	if !parsed.Valid {
-		return domain.UserID{}, ErrInvalidToken
+		return domain.UserID{}, interfaces.ErrInvalidToken
 	}
 
 	id, err := uuid.Parse(claims.Subject)
 
 	if err != nil {
-		return domain.UserID{}, ErrInvalidToken
+		return domain.UserID{}, interfaces.ErrInvalidToken
 	}
 
 	return id, nil
@@ -124,8 +124,3 @@ func (issuer *JWTTokenIssuer) newOpaqueToken() (string, error) {
 }
 
 var _ interfaces.TokenIssuer = (*JWTTokenIssuer)(nil)
-
-var (
-	ErrInvalidToken = errors.New("invalid token")
-	ErrExpiredToken = errors.New("expired token")
-)
