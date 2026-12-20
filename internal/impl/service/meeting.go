@@ -2,8 +2,11 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
+	"strings"
 	"uuid"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -57,10 +60,17 @@ func (service *MeetingService) UploadAudio(
 		return err
 	}
 
+	checksum, err := checksumSHA256FromMetadata(metadata)
+
+	if err != nil {
+		return err
+	}
+
 	res, err := service.upload.Execute(stream.Context(), dto.CreateMeeting{
-		UserID:             userID,
-		AudioContentStream: &uploadStreamReader{stream: stream},
-		AudioContentType:   metadata.GetMimeType(),
+		UserID:              userID,
+		AudioContentStream:  &uploadStreamReader{stream: stream},
+		AudioContentType:    metadata.GetMimeType(),
+		AudioChecksumSHA256: checksum,
 	})
 
 	if err != nil {
@@ -301,6 +311,34 @@ func NewMeetingService(
 		attachments: attachments,
 		find:        find,
 	}
+}
+
+// checksumSHA256FromMetadata extracts the optional client-provided
+// sha256 checksum from the file metadata. It returns nil when the
+// checksum was not provided, otherwise a validated, lowercased
+// hex-encoded digest.
+func checksumSHA256FromMetadata(metadata *meetingv1.FileMetadata) (*string, error) {
+	if !metadata.HasChecksumSha256() {
+		return nil, nil
+	}
+
+	checksum := strings.ToLower(metadata.GetChecksumSha256())
+
+	if len(checksum) != sha256.Size*2 {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"checksum_sha256 must be a 64-character hex string",
+		)
+	}
+
+	if _, err := hex.DecodeString(checksum); err != nil {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"checksum_sha256 must be a 64-character hex string",
+		)
+	}
+
+	return &checksum, nil
 }
 
 type MeetingClient struct {

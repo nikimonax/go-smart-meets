@@ -26,9 +26,10 @@ func (usecase *CreateMeetingUseCase) Execute(
 	err := usecase.uploader.Upload(
 		ctx,
 		helper.UploadParams{
-			CreatedBy:     &data.UserID,
-			ContentStream: data.AudioContentStream,
-			ContentType:   data.AudioContentType,
+			CreatedBy:      &data.UserID,
+			ContentStream:  data.AudioContentStream,
+			ContentType:    data.AudioContentType,
+			ExpectedSHA256: data.AudioChecksumSHA256,
 		},
 		func(tr interfaces.Transactional, audioMetadata domain.ObjectMetadata) error {
 			meeting := domain.NewMeeting(data.UserID)

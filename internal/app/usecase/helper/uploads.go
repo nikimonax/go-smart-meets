@@ -2,13 +2,17 @@ package helper
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
+	"strings"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
+
+var ErrChecksumMismatch = errors.New("content sha256 checksum mismatch")
 
 type Uploader struct {
 	logger *slog.Logger
@@ -22,6 +26,8 @@ type UploadParams struct {
 
 	ContentStream io.Reader
 	ContentType   string
+
+	ExpectedSHA256 *string
 }
 
 func (uploader *Uploader) Upload(
@@ -65,10 +71,20 @@ func (uploader *Uploader) Upload(
 		ContentStream: params.ContentStream,
 		ContentType:   params.ContentType,
 	})
-	// TODO: verify sha256 after upload
-
 	if err != nil {
 		return err
+	}
+
+	// 2.1. verify the checksum computed by the client, if provided
+	if params.ExpectedSHA256 != nil &&
+		!strings.EqualFold(uploadResult.SHA256, *params.ExpectedSHA256) {
+		uploader.logger.WarnContext(ctx, "checksum mismatch",
+			"upload_id", uploadID,
+			"expected", *params.ExpectedSHA256,
+			"actual", uploadResult.SHA256,
+		)
+
+		return ErrChecksumMismatch
 	}
 
 	uploader.logger.InfoContext(ctx, "upload done", "upload_id", uploadID)

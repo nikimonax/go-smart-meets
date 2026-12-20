@@ -11,6 +11,8 @@ type CreateMeeting struct {
 
 	AudioContentStream io.Reader
 	AudioContentType   string
+
+	AudioChecksumSHA256 *string
 }
 
 type CreateMeetingResult struct {
