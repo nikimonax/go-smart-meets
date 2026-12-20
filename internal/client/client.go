@@ -53,6 +53,11 @@ type Meeting interface {
 		id domain.MeetingID,
 	) error
 
+	Delete(
+		ctx context.Context,
+		id domain.MeetingID,
+	) error
+
 	List(
 		ctx context.Context,
 	) ([]*domain.MeetingInfo, error)

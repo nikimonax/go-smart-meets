@@ -245,6 +245,26 @@ func (cmd *Retry) Run(ctx *Context) error {
 	return nil
 }
 
+type Delete struct {
+	ID string `arg:"" help:"meeting ID"`
+}
+
+func (cmd *Delete) Run(ctx *Context) error {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	if err := ctx.Meeting().Delete(ctx, meetingID); err != nil {
+		return err
+	}
+
+	fmt.Printf("meeting %s deleted\n", meetingID)
+
+	return nil
+}
+
 type Get struct {
 	ID   string `arg:"" help:"meeting ID"`
 	Kind string `       help:"attachment kind" default:"transcription" enum:"transcription,summary"`

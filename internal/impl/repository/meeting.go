@@ -143,6 +143,40 @@ func (repo *PgxMeetingRepository) Save(
 	return repo.upsertAttachments(ctx, meeting.ID, &meeting.Attachments)
 }
 
+// Delete implements [interfaces.MeetingRepository].
+func (repo *PgxMeetingRepository) Delete(
+	ctx context.Context,
+	id domain.MeetingID,
+) error {
+	// collect the object keys the meeting attachments point to, so
+	// their object rows can be removed after the meeting row is gone
+	rows, err := repo.queries.SelectMeetingAttachments(ctx, id)
+
+	if err != nil {
+		return mapError(err)
+	}
+
+	keys := make([]string, 0, len(rows))
+
+	for _, row := range rows {
+		keys = append(keys, string(row.ObjectKey))
+	}
+
+	if err := repo.queries.DeleteMeeting(ctx, id); err != nil {
+		return mapError(err)
+	}
+
+	// attachments are removed by the database cascade: delete the
+	// object rows that are no longer referenced by any meeting
+	if len(keys) > 0 {
+		if err := repo.queries.DeleteMeetingObjects(ctx, keys); err != nil {
+			return mapError(err)
+		}
+	}
+
+	return nil
+}
+
 func (repo *PgxMeetingRepository) upsertAttachments(
 	ctx context.Context,
 	meetingID domain.MeetingID,

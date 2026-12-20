@@ -629,6 +629,106 @@ func (b0 RetryMeetingResponse_builder) Build() *RetryMeetingResponse {
 	return m0
 }
 
+type DeleteMeetingRequest struct {
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_MeetingId string                 `protobuf:"bytes,1,opt,name=meeting_id,json=meetingId,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *DeleteMeetingRequest) Reset() {
+	*x = DeleteMeetingRequest{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMeetingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMeetingRequest) ProtoMessage() {}
+
+func (x *DeleteMeetingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DeleteMeetingRequest) GetMeetingId() string {
+	if x != nil {
+		return x.xxx_hidden_MeetingId
+	}
+	return ""
+}
+
+func (x *DeleteMeetingRequest) SetMeetingId(v string) {
+	x.xxx_hidden_MeetingId = v
+}
+
+type DeleteMeetingRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	MeetingId string
+}
+
+func (b0 DeleteMeetingRequest_builder) Build() *DeleteMeetingRequest {
+	m0 := &DeleteMeetingRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_MeetingId = b.MeetingId
+	return m0
+}
+
+type DeleteMeetingResponse struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMeetingResponse) Reset() {
+	*x = DeleteMeetingResponse{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMeetingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMeetingResponse) ProtoMessage() {}
+
+func (x *DeleteMeetingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+type DeleteMeetingResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 DeleteMeetingResponse_builder) Build() *DeleteMeetingResponse {
+	m0 := &DeleteMeetingResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
+}
+
 type GetMeetingAttachmentRequest struct {
 	state                protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_MeetingId string                 `protobuf:"bytes,1,opt,name=meeting_id,json=meetingId,proto3"`
@@ -639,7 +739,7 @@ type GetMeetingAttachmentRequest struct {
 
 func (x *GetMeetingAttachmentRequest) Reset() {
 	*x = GetMeetingAttachmentRequest{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[7]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +751,7 @@ func (x *GetMeetingAttachmentRequest) String() string {
 func (*GetMeetingAttachmentRequest) ProtoMessage() {}
 
 func (x *GetMeetingAttachmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[7]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +809,7 @@ type GetMeetingAttachmentResponse struct {
 
 func (x *GetMeetingAttachmentResponse) Reset() {
 	*x = GetMeetingAttachmentResponse{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[8]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +821,7 @@ func (x *GetMeetingAttachmentResponse) String() string {
 func (*GetMeetingAttachmentResponse) ProtoMessage() {}
 
 func (x *GetMeetingAttachmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[8]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +947,7 @@ func (b0 GetMeetingAttachmentResponse_builder) Build() *GetMeetingAttachmentResp
 type case_GetMeetingAttachmentResponse_Payload protoreflect.FieldNumber
 
 func (x case_GetMeetingAttachmentResponse_Payload) String() string {
-	md := file_meeting_v1_meeting_proto_msgTypes[8].Descriptor()
+	md := file_meeting_v1_meeting_proto_msgTypes[10].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -881,7 +981,7 @@ type FindMeetingAttachmentRequest struct {
 
 func (x *FindMeetingAttachmentRequest) Reset() {
 	*x = FindMeetingAttachmentRequest{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[9]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -893,7 +993,7 @@ func (x *FindMeetingAttachmentRequest) String() string {
 func (*FindMeetingAttachmentRequest) ProtoMessage() {}
 
 func (x *FindMeetingAttachmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[9]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1065,7 @@ type Span struct {
 
 func (x *Span) Reset() {
 	*x = Span{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[10]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1077,7 @@ func (x *Span) String() string {
 func (*Span) ProtoMessage() {}
 
 func (x *Span) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[10]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1038,7 +1138,7 @@ type Match struct {
 
 func (x *Match) Reset() {
 	*x = Match{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[11]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1050,7 +1150,7 @@ func (x *Match) String() string {
 func (*Match) ProtoMessage() {}
 
 func (x *Match) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[11]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1136,7 +1236,7 @@ type FindMeetingAttachmentResponse struct {
 
 func (x *FindMeetingAttachmentResponse) Reset() {
 	*x = FindMeetingAttachmentResponse{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[12]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1148,7 +1248,7 @@ func (x *FindMeetingAttachmentResponse) String() string {
 func (*FindMeetingAttachmentResponse) ProtoMessage() {}
 
 func (x *FindMeetingAttachmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[12]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1307,7 @@ type MeetingInfo struct {
 
 func (x *MeetingInfo) Reset() {
 	*x = MeetingInfo{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[13]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1219,7 +1319,7 @@ func (x *MeetingInfo) String() string {
 func (*MeetingInfo) ProtoMessage() {}
 
 func (x *MeetingInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[13]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1313,7 +1413,7 @@ type ListMeetingsRequest struct {
 
 func (x *ListMeetingsRequest) Reset() {
 	*x = ListMeetingsRequest{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1325,7 +1425,7 @@ func (x *ListMeetingsRequest) String() string {
 func (*ListMeetingsRequest) ProtoMessage() {}
 
 func (x *ListMeetingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1357,7 +1457,7 @@ type ListMeetingsResponse struct {
 
 func (x *ListMeetingsResponse) Reset() {
 	*x = ListMeetingsResponse{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1369,7 +1469,7 @@ func (x *ListMeetingsResponse) String() string {
 func (*ListMeetingsResponse) ProtoMessage() {}
 
 func (x *ListMeetingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1417,7 +1517,7 @@ type ChatRequest struct {
 
 func (x *ChatRequest) Reset() {
 	*x = ChatRequest{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[16]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1529,7 @@ func (x *ChatRequest) String() string {
 func (*ChatRequest) ProtoMessage() {}
 
 func (x *ChatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[16]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1487,7 +1587,7 @@ type ChatResponse struct {
 
 func (x *ChatResponse) Reset() {
 	*x = ChatResponse{}
-	mi := &file_meeting_v1_meeting_proto_msgTypes[17]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +1599,7 @@ func (x *ChatResponse) String() string {
 func (*ChatResponse) ProtoMessage() {}
 
 func (x *ChatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meeting_v1_meeting_proto_msgTypes[17]
+	mi := &file_meeting_v1_meeting_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1567,7 +1667,11 @@ const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"\x13RetryMeetingRequest\x12\x1d\n" +
 	"\n" +
 	"meeting_id\x18\x01 \x01(\tR\tmeetingId\"\x16\n" +
-	"\x14RetryMeetingResponse\"P\n" +
+	"\x14RetryMeetingResponse\"5\n" +
+	"\x14DeleteMeetingRequest\x12\x1d\n" +
+	"\n" +
+	"meeting_id\x18\x01 \x01(\tR\tmeetingId\"\x17\n" +
+	"\x15DeleteMeetingResponse\"P\n" +
 	"\x1bGetMeetingAttachmentRequest\x12\x1d\n" +
 	"\n" +
 	"meeting_id\x18\x01 \x01(\tR\tmeetingId\x12\x12\n" +
@@ -1608,11 +1712,12 @@ const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"meeting_id\x18\x01 \x01(\tR\tmeetingId\x12\x1a\n" +
 	"\bquestion\x18\x02 \x01(\tR\bquestion\"&\n" +
 	"\fChatResponse\x12\x16\n" +
-	"\x06answer\x18\x01 \x01(\tR\x06answer2\xff\x04\n" +
+	"\x06answer\x18\x01 \x01(\tR\x06answer2\xd5\x05\n" +
 	"\x0eMeetingService\x12P\n" +
 	"\vUploadAudio\x12\x1e.meeting.v1.UploadAudioRequest\x1a\x1f.meeting.v1.UploadAudioResponse(\x01\x12]\n" +
 	"\x10GetMeetingStatus\x12#.meeting.v1.GetMeetingStatusRequest\x1a$.meeting.v1.GetMeetingStatusResponse\x12Q\n" +
-	"\fRetryMeeting\x12\x1f.meeting.v1.RetryMeetingRequest\x1a .meeting.v1.RetryMeetingResponse\x12k\n" +
+	"\fRetryMeeting\x12\x1f.meeting.v1.RetryMeetingRequest\x1a .meeting.v1.RetryMeetingResponse\x12T\n" +
+	"\rDeleteMeeting\x12 .meeting.v1.DeleteMeetingRequest\x1a!.meeting.v1.DeleteMeetingResponse\x12k\n" +
 	"\x14GetMeetingAttachment\x12'.meeting.v1.GetMeetingAttachmentRequest\x1a(.meeting.v1.GetMeetingAttachmentResponse0\x01\x12Q\n" +
 	"\fListMeetings\x12\x1f.meeting.v1.ListMeetingsRequest\x1a .meeting.v1.ListMeetingsResponse\x12n\n" +
 	"\x15FindMeetingAttachment\x12(.meeting.v1.FindMeetingAttachmentRequest\x1a).meeting.v1.FindMeetingAttachmentResponse0\x01\x129\n" +
@@ -1621,7 +1726,7 @@ const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"Meeting.V1\xca\x02\n" +
 	"Meeting\\V1\xe2\x02\x16Meeting\\V1\\GPBMetadata\xea\x02\vMeeting::V1b\x06proto3"
 
-var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_meeting_v1_meeting_proto_goTypes = []any{
 	(*FileMetadata)(nil),                  // 0: meeting.v1.FileMetadata
 	(*UploadAudioRequest)(nil),            // 1: meeting.v1.UploadAudioRequest
@@ -1630,42 +1735,46 @@ var file_meeting_v1_meeting_proto_goTypes = []any{
 	(*GetMeetingStatusResponse)(nil),      // 4: meeting.v1.GetMeetingStatusResponse
 	(*RetryMeetingRequest)(nil),           // 5: meeting.v1.RetryMeetingRequest
 	(*RetryMeetingResponse)(nil),          // 6: meeting.v1.RetryMeetingResponse
-	(*GetMeetingAttachmentRequest)(nil),   // 7: meeting.v1.GetMeetingAttachmentRequest
-	(*GetMeetingAttachmentResponse)(nil),  // 8: meeting.v1.GetMeetingAttachmentResponse
-	(*FindMeetingAttachmentRequest)(nil),  // 9: meeting.v1.FindMeetingAttachmentRequest
-	(*Span)(nil),                          // 10: meeting.v1.Span
-	(*Match)(nil),                         // 11: meeting.v1.Match
-	(*FindMeetingAttachmentResponse)(nil), // 12: meeting.v1.FindMeetingAttachmentResponse
-	(*MeetingInfo)(nil),                   // 13: meeting.v1.MeetingInfo
-	(*ListMeetingsRequest)(nil),           // 14: meeting.v1.ListMeetingsRequest
-	(*ListMeetingsResponse)(nil),          // 15: meeting.v1.ListMeetingsResponse
-	(*ChatRequest)(nil),                   // 16: meeting.v1.ChatRequest
-	(*ChatResponse)(nil),                  // 17: meeting.v1.ChatResponse
-	(*timestamppb.Timestamp)(nil),         // 18: google.protobuf.Timestamp
+	(*DeleteMeetingRequest)(nil),          // 7: meeting.v1.DeleteMeetingRequest
+	(*DeleteMeetingResponse)(nil),         // 8: meeting.v1.DeleteMeetingResponse
+	(*GetMeetingAttachmentRequest)(nil),   // 9: meeting.v1.GetMeetingAttachmentRequest
+	(*GetMeetingAttachmentResponse)(nil),  // 10: meeting.v1.GetMeetingAttachmentResponse
+	(*FindMeetingAttachmentRequest)(nil),  // 11: meeting.v1.FindMeetingAttachmentRequest
+	(*Span)(nil),                          // 12: meeting.v1.Span
+	(*Match)(nil),                         // 13: meeting.v1.Match
+	(*FindMeetingAttachmentResponse)(nil), // 14: meeting.v1.FindMeetingAttachmentResponse
+	(*MeetingInfo)(nil),                   // 15: meeting.v1.MeetingInfo
+	(*ListMeetingsRequest)(nil),           // 16: meeting.v1.ListMeetingsRequest
+	(*ListMeetingsResponse)(nil),          // 17: meeting.v1.ListMeetingsResponse
+	(*ChatRequest)(nil),                   // 18: meeting.v1.ChatRequest
+	(*ChatResponse)(nil),                  // 19: meeting.v1.ChatResponse
+	(*timestamppb.Timestamp)(nil),         // 20: google.protobuf.Timestamp
 }
 var file_meeting_v1_meeting_proto_depIdxs = []int32{
 	0,  // 0: meeting.v1.UploadAudioRequest.metadata:type_name -> meeting.v1.FileMetadata
 	0,  // 1: meeting.v1.GetMeetingAttachmentResponse.metadata:type_name -> meeting.v1.FileMetadata
-	10, // 2: meeting.v1.Match.spans:type_name -> meeting.v1.Span
-	11, // 3: meeting.v1.FindMeetingAttachmentResponse.match:type_name -> meeting.v1.Match
-	18, // 4: meeting.v1.MeetingInfo.created_at:type_name -> google.protobuf.Timestamp
-	13, // 5: meeting.v1.ListMeetingsResponse.meetings:type_name -> meeting.v1.MeetingInfo
+	12, // 2: meeting.v1.Match.spans:type_name -> meeting.v1.Span
+	13, // 3: meeting.v1.FindMeetingAttachmentResponse.match:type_name -> meeting.v1.Match
+	20, // 4: meeting.v1.MeetingInfo.created_at:type_name -> google.protobuf.Timestamp
+	15, // 5: meeting.v1.ListMeetingsResponse.meetings:type_name -> meeting.v1.MeetingInfo
 	1,  // 6: meeting.v1.MeetingService.UploadAudio:input_type -> meeting.v1.UploadAudioRequest
 	3,  // 7: meeting.v1.MeetingService.GetMeetingStatus:input_type -> meeting.v1.GetMeetingStatusRequest
 	5,  // 8: meeting.v1.MeetingService.RetryMeeting:input_type -> meeting.v1.RetryMeetingRequest
-	7,  // 9: meeting.v1.MeetingService.GetMeetingAttachment:input_type -> meeting.v1.GetMeetingAttachmentRequest
-	14, // 10: meeting.v1.MeetingService.ListMeetings:input_type -> meeting.v1.ListMeetingsRequest
-	9,  // 11: meeting.v1.MeetingService.FindMeetingAttachment:input_type -> meeting.v1.FindMeetingAttachmentRequest
-	16, // 12: meeting.v1.MeetingService.Chat:input_type -> meeting.v1.ChatRequest
-	2,  // 13: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
-	4,  // 14: meeting.v1.MeetingService.GetMeetingStatus:output_type -> meeting.v1.GetMeetingStatusResponse
-	6,  // 15: meeting.v1.MeetingService.RetryMeeting:output_type -> meeting.v1.RetryMeetingResponse
-	8,  // 16: meeting.v1.MeetingService.GetMeetingAttachment:output_type -> meeting.v1.GetMeetingAttachmentResponse
-	15, // 17: meeting.v1.MeetingService.ListMeetings:output_type -> meeting.v1.ListMeetingsResponse
-	12, // 18: meeting.v1.MeetingService.FindMeetingAttachment:output_type -> meeting.v1.FindMeetingAttachmentResponse
-	17, // 19: meeting.v1.MeetingService.Chat:output_type -> meeting.v1.ChatResponse
-	13, // [13:20] is the sub-list for method output_type
-	6,  // [6:13] is the sub-list for method input_type
+	7,  // 9: meeting.v1.MeetingService.DeleteMeeting:input_type -> meeting.v1.DeleteMeetingRequest
+	9,  // 10: meeting.v1.MeetingService.GetMeetingAttachment:input_type -> meeting.v1.GetMeetingAttachmentRequest
+	16, // 11: meeting.v1.MeetingService.ListMeetings:input_type -> meeting.v1.ListMeetingsRequest
+	11, // 12: meeting.v1.MeetingService.FindMeetingAttachment:input_type -> meeting.v1.FindMeetingAttachmentRequest
+	18, // 13: meeting.v1.MeetingService.Chat:input_type -> meeting.v1.ChatRequest
+	2,  // 14: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
+	4,  // 15: meeting.v1.MeetingService.GetMeetingStatus:output_type -> meeting.v1.GetMeetingStatusResponse
+	6,  // 16: meeting.v1.MeetingService.RetryMeeting:output_type -> meeting.v1.RetryMeetingResponse
+	8,  // 17: meeting.v1.MeetingService.DeleteMeeting:output_type -> meeting.v1.DeleteMeetingResponse
+	10, // 18: meeting.v1.MeetingService.GetMeetingAttachment:output_type -> meeting.v1.GetMeetingAttachmentResponse
+	17, // 19: meeting.v1.MeetingService.ListMeetings:output_type -> meeting.v1.ListMeetingsResponse
+	14, // 20: meeting.v1.MeetingService.FindMeetingAttachment:output_type -> meeting.v1.FindMeetingAttachmentResponse
+	19, // 21: meeting.v1.MeetingService.Chat:output_type -> meeting.v1.ChatResponse
+	14, // [14:22] is the sub-list for method output_type
+	6,  // [6:14] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name
@@ -1681,7 +1790,7 @@ func file_meeting_v1_meeting_proto_init() {
 		(*uploadAudioRequest_Metadata)(nil),
 		(*uploadAudioRequest_Chunk)(nil),
 	}
-	file_meeting_v1_meeting_proto_msgTypes[8].OneofWrappers = []any{
+	file_meeting_v1_meeting_proto_msgTypes[10].OneofWrappers = []any{
 		(*getMeetingAttachmentResponse_Metadata)(nil),
 		(*getMeetingAttachmentResponse_Chunk)(nil),
 	}
@@ -1691,7 +1800,7 @@ func file_meeting_v1_meeting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meeting_v1_meeting_proto_rawDesc), len(file_meeting_v1_meeting_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

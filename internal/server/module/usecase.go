@@ -49,6 +49,7 @@ func UseCaseModule() fx.Option {
 			usecase.NewSummaryMeetingUseCase,
 			usecase.NewGetMeetingStatusUseCase,
 			usecase.NewRetryMeetingUseCase,
+			usecase.NewDeleteMeetingUseCase,
 			usecase.NewListMeetingsUseCase,
 			usecase.NewGetMeetingAttachmentUseCase,
 			usecase.NewFindMeetingAttachmentUseCase,

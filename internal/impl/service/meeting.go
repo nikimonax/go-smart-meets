@@ -28,6 +28,7 @@ type MeetingService struct {
 	upload      *usecase.CreateMeetingUseCase
 	status      *usecase.GetMeetingStatusUseCase
 	retry       *usecase.RetryMeetingUseCase
+	deletion    *usecase.DeleteMeetingUseCase
 	list        *usecase.ListMeetingsUseCase
 	attachments *usecase.GetMeetingAttachmentUseCase
 	find        *usecase.FindMeetingAttachmentUseCase
@@ -293,6 +294,33 @@ func (service *MeetingService) RetryMeeting(
 	return meetingv1.RetryMeetingResponse_builder{}.Build(), nil
 }
 
+// DeleteMeeting implements [meetingv1.MeetingServiceServer].
+func (service *MeetingService) DeleteMeeting(
+	ctx context.Context,
+	req *meetingv1.DeleteMeetingRequest,
+) (*meetingv1.DeleteMeetingResponse, error) {
+	meetingID, err := uuid.Parse(req.GetMeetingId())
+
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid meeting id")
+	}
+
+	userID, err := UserIDFromContext(ctx)
+
+	if err != nil {
+		return nil, mapUseCaseError(err)
+	}
+
+	if err := service.deletion.Execute(ctx, dto.DeleteMeeting{
+		UserID:    userID,
+		MeetingID: meetingID,
+	}); err != nil {
+		return nil, mapUseCaseError(err)
+	}
+
+	return meetingv1.DeleteMeetingResponse_builder{}.Build(), nil
+}
+
 // ListMeetings implements [meetingv1.MeetingServiceServer].
 func (service *MeetingService) ListMeetings(
 	ctx context.Context,
@@ -370,6 +398,7 @@ func NewMeetingService(
 	upload *usecase.CreateMeetingUseCase,
 	status *usecase.GetMeetingStatusUseCase,
 	retry *usecase.RetryMeetingUseCase,
+	deletion *usecase.DeleteMeetingUseCase,
 	list *usecase.ListMeetingsUseCase,
 	attachments *usecase.GetMeetingAttachmentUseCase,
 	find *usecase.FindMeetingAttachmentUseCase,
@@ -379,6 +408,7 @@ func NewMeetingService(
 		upload:      upload,
 		status:      status,
 		retry:       retry,
+		deletion:    deletion,
 		list:        list,
 		attachments: attachments,
 		find:        find,
@@ -596,6 +626,17 @@ func (client *MeetingClient) Retry(
 	meetingID domain.MeetingID,
 ) error {
 	_, err := client.service.RetryMeeting(ctx, meetingv1.RetryMeetingRequest_builder{
+		MeetingId: meetingID.String(),
+	}.Build())
+
+	return err
+}
+
+func (client *MeetingClient) Delete(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+) error {
+	_, err := client.service.DeleteMeeting(ctx, meetingv1.DeleteMeetingRequest_builder{
 		MeetingId: meetingID.String(),
 	}.Build())
 

@@ -68,6 +68,11 @@ type RetryMeeting struct {
 	MeetingID domain.MeetingID
 }
 
+type DeleteMeeting struct {
+	UserID    domain.UserID
+	MeetingID domain.MeetingID
+}
+
 type ChatMeeting struct {
 	UserID    domain.UserID
 	MeetingID domain.MeetingID

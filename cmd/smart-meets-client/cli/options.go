@@ -15,15 +15,13 @@ type Options struct {
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 	Status   Status   `cmd:"" help:"show current meeting process status"`
 	Retry    Retry    `cmd:"" help:"retry failed meeting processing"`
+	Delete   Delete   `cmd:"" help:"delete meeting"`
 	List     List     `cmd:"" help:"list all meetings"`
 	Get      Get      `cmd:"" help:"get meeting attachment (transcription or summary)"`
 	Find     Find     `cmd:"" help:"search keyword over meeting attachment"`
 	Chat     Chat     `cmd:"" help:"ask a question about the meeting"`
 
 	Version kong.VersionFlag `help:"show version and exit"`
-
-	// TODO
-	// Delete
 }
 
 func (opts *Options) LoadConfig() (*config.Config, error) {

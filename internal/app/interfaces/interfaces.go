@@ -129,6 +129,11 @@ type MeetingRepository interface {
 	) (*domain.Meeting, error)
 	List(ctx context.Context, userID domain.UserID) ([]*domain.MeetingInfo, error)
 	Save(ctx context.Context, meeting *domain.Meeting) error
+	// Delete removes the meeting row; its attachments are removed by
+	// the database cascade. The object rows referenced by the removed
+	// attachments are deleted as well, unless they are still referenced
+	// by another meeting.
+	Delete(ctx context.Context, id domain.MeetingID) error
 }
 
 type Background interface {

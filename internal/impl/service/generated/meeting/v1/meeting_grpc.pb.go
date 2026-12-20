@@ -22,6 +22,7 @@ const (
 	MeetingService_UploadAudio_FullMethodName           = "/meeting.v1.MeetingService/UploadAudio"
 	MeetingService_GetMeetingStatus_FullMethodName      = "/meeting.v1.MeetingService/GetMeetingStatus"
 	MeetingService_RetryMeeting_FullMethodName          = "/meeting.v1.MeetingService/RetryMeeting"
+	MeetingService_DeleteMeeting_FullMethodName         = "/meeting.v1.MeetingService/DeleteMeeting"
 	MeetingService_GetMeetingAttachment_FullMethodName  = "/meeting.v1.MeetingService/GetMeetingAttachment"
 	MeetingService_ListMeetings_FullMethodName          = "/meeting.v1.MeetingService/ListMeetings"
 	MeetingService_FindMeetingAttachment_FullMethodName = "/meeting.v1.MeetingService/FindMeetingAttachment"
@@ -35,6 +36,7 @@ type MeetingServiceClient interface {
 	UploadAudio(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadAudioRequest, UploadAudioResponse], error)
 	GetMeetingStatus(ctx context.Context, in *GetMeetingStatusRequest, opts ...grpc.CallOption) (*GetMeetingStatusResponse, error)
 	RetryMeeting(ctx context.Context, in *RetryMeetingRequest, opts ...grpc.CallOption) (*RetryMeetingResponse, error)
+	DeleteMeeting(ctx context.Context, in *DeleteMeetingRequest, opts ...grpc.CallOption) (*DeleteMeetingResponse, error)
 	GetMeetingAttachment(ctx context.Context, in *GetMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetMeetingAttachmentResponse], error)
 	ListMeetings(ctx context.Context, in *ListMeetingsRequest, opts ...grpc.CallOption) (*ListMeetingsResponse, error)
 	FindMeetingAttachment(ctx context.Context, in *FindMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FindMeetingAttachmentResponse], error)
@@ -76,6 +78,16 @@ func (c *meetingServiceClient) RetryMeeting(ctx context.Context, in *RetryMeetin
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RetryMeetingResponse)
 	err := c.cc.Invoke(ctx, MeetingService_RetryMeeting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *meetingServiceClient) DeleteMeeting(ctx context.Context, in *DeleteMeetingRequest, opts ...grpc.CallOption) (*DeleteMeetingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteMeetingResponse)
+	err := c.cc.Invoke(ctx, MeetingService_DeleteMeeting_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -147,6 +159,7 @@ type MeetingServiceServer interface {
 	UploadAudio(grpc.ClientStreamingServer[UploadAudioRequest, UploadAudioResponse]) error
 	GetMeetingStatus(context.Context, *GetMeetingStatusRequest) (*GetMeetingStatusResponse, error)
 	RetryMeeting(context.Context, *RetryMeetingRequest) (*RetryMeetingResponse, error)
+	DeleteMeeting(context.Context, *DeleteMeetingRequest) (*DeleteMeetingResponse, error)
 	GetMeetingAttachment(*GetMeetingAttachmentRequest, grpc.ServerStreamingServer[GetMeetingAttachmentResponse]) error
 	ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error)
 	FindMeetingAttachment(*FindMeetingAttachmentRequest, grpc.ServerStreamingServer[FindMeetingAttachmentResponse]) error
@@ -169,6 +182,9 @@ func (UnimplementedMeetingServiceServer) GetMeetingStatus(context.Context, *GetM
 }
 func (UnimplementedMeetingServiceServer) RetryMeeting(context.Context, *RetryMeetingRequest) (*RetryMeetingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RetryMeeting not implemented")
+}
+func (UnimplementedMeetingServiceServer) DeleteMeeting(context.Context, *DeleteMeetingRequest) (*DeleteMeetingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteMeeting not implemented")
 }
 func (UnimplementedMeetingServiceServer) GetMeetingAttachment(*GetMeetingAttachmentRequest, grpc.ServerStreamingServer[GetMeetingAttachmentResponse]) error {
 	return status.Error(codes.Unimplemented, "method GetMeetingAttachment not implemented")
@@ -246,6 +262,24 @@ func _MeetingService_RetryMeeting_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MeetingService_DeleteMeeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMeetingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeetingServiceServer).DeleteMeeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeetingService_DeleteMeeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeetingServiceServer).DeleteMeeting(ctx, req.(*DeleteMeetingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MeetingService_GetMeetingAttachment_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(GetMeetingAttachmentRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -318,6 +352,10 @@ var MeetingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RetryMeeting",
 			Handler:    _MeetingService_RetryMeeting_Handler,
+		},
+		{
+			MethodName: "DeleteMeeting",
+			Handler:    _MeetingService_DeleteMeeting_Handler,
 		},
 		{
 			MethodName: "ListMeetings",

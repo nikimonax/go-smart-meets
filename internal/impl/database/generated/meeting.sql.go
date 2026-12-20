@@ -37,6 +37,21 @@ func (q *Queries) DeleteMeetingAttachment(ctx context.Context, arg DeleteMeeting
 	return err
 }
 
+const deleteMeetingObjects = `-- name: DeleteMeetingObjects :exec
+DELETE FROM objects AS o
+WHERE o.key = ANY($1::text[])
+  AND NOT EXISTS (
+    SELECT 1
+    FROM meeting_attachments AS a
+    WHERE a.object_key = o.key
+  )
+`
+
+func (q *Queries) DeleteMeetingObjects(ctx context.Context, keys []string) error {
+	_, err := q.db.Exec(ctx, deleteMeetingObjects, keys)
+	return err
+}
+
 const insertMeeting = `-- name: InsertMeeting :exec
 INSERT INTO meetings (
 	id,

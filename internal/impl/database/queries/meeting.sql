@@ -69,6 +69,15 @@ WHERE id = $1;
 DELETE FROM meetings
 WHERE id = $1;
 
+-- name: DeleteMeetingObjects :exec
+DELETE FROM objects AS o
+WHERE o.key = ANY(@keys::text[])
+  AND NOT EXISTS (
+    SELECT 1
+    FROM meeting_attachments AS a
+    WHERE a.object_key = o.key
+  );
+
 
 -- name: UpsertMeetingAttachment :exec
 INSERT INTO meeting_attachments (

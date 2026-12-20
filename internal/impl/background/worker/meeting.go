@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 
 	"github.com/riverqueue/river"
@@ -117,6 +118,16 @@ func (worker *MeetingProcessWorker) WorkEnd(
 	meeting, err := worker.meetings.Get(ctx, args.MeetingID)
 
 	if err != nil {
+		if errors.Is(err, interfaces.ErrNotFound) {
+			// the meeting was deleted while the job was in flight:
+			// there is nothing to update anymore
+			worker.logger.WarnContext(ctx, "meeting disappeared during processing",
+				"meeting_id", args.MeetingID,
+			)
+
+			return nil
+		}
+
 		worker.logger.ErrorContext(ctx, "meeting processing hook failed",
 			"meeting_id", args.MeetingID,
 			"error", err,
