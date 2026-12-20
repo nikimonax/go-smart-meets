@@ -331,7 +331,25 @@ func writeHighlighted(out *bufio.Writer, match dto.Match, color bool) {
 	fmt.Fprint(out, string(runes[cursor:]))
 }
 
-//	Chat struct {
-//		ID   string `arg:"" help:"meeting ID"`
-//		Text string `arg:"" help:"prompt for an LLM"`
-//	} `cmd:"" help:"ask a question about the meeting"`
+type Chat struct {
+	ID       string `arg:"" help:"meeting ID"`
+	Question string `arg:"" help:"question about the meeting"`
+}
+
+func (cmd *Chat) Run(ctx *Context) error {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	answer, err := ctx.Meeting().Chat(ctx, meetingID, cmd.Question)
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(answer)
+
+	return nil
+}

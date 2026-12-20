@@ -64,6 +64,12 @@ type Meeting interface {
 		kind domain.AttachmentKind,
 		query string,
 	) ([]dto.Match, error)
+
+	Chat(
+		ctx context.Context,
+		id domain.MeetingID,
+		question string,
+	) (string, error)
 }
 
 type Tokens interface {
