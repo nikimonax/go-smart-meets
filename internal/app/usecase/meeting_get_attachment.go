@@ -27,7 +27,7 @@ func (usecase *GetMeetingAttachmentUseCase) Execute(
 		"kind", data.Kind,
 	)
 
-	meeting, err := usecase.meetings.Get(ctx, data.MeetingID)
+	meeting, err := usecase.meetings.GetForUser(ctx, data.MeetingID, data.UserID)
 
 	if err != nil {
 		return nil, err

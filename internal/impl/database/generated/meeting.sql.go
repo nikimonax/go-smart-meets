@@ -161,6 +161,43 @@ func (q *Queries) SelectMeetingAttachments(ctx context.Context, meetingID domain
 	return items, nil
 }
 
+const selectUserMeeting = `-- name: SelectUserMeeting :one
+SELECT
+	id,
+	name,
+	process_state,
+	process_step,
+	process_attempt,
+	process_last_error,
+	created_by,
+	created_at,
+	updated_at
+FROM meetings
+WHERE id = $1 AND created_by = $2
+`
+
+type SelectUserMeetingParams struct {
+	ID        domain.MeetingID
+	CreatedBy domain.UserID
+}
+
+func (q *Queries) SelectUserMeeting(ctx context.Context, arg SelectUserMeetingParams) (Meeting, error) {
+	row := q.db.QueryRow(ctx, selectUserMeeting, arg.ID, arg.CreatedBy)
+	var i Meeting
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.ProcessState,
+		&i.ProcessStep,
+		&i.ProcessAttempt,
+		&i.ProcessLastError,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const selectUserMeetings = `-- name: SelectUserMeetings :many
 SELECT
 	id,

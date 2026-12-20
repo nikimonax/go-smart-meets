@@ -26,6 +26,7 @@ type SummaryClient interface {
 type MeetingAgentClient interface {
 	Chat(
 		ctx context.Context,
+		userID domain.UserID,
 		meetingID domain.MeetingID,
 		question string,
 	) (string, error)
@@ -98,6 +99,14 @@ type MeetingRepository interface {
 	Add(ctx context.Context, meeting *domain.Meeting) error
 	// Get returns [ErrNotFound] if the meeting does not exist.
 	Get(ctx context.Context, id domain.MeetingID) (*domain.Meeting, error)
+	// GetForUser returns the meeting only if it belongs to the user.
+	// It returns [ErrNotFound] if the meeting does not exist or
+	// was created by another user.
+	GetForUser(
+		ctx context.Context,
+		id domain.MeetingID,
+		userID domain.UserID,
+	) (*domain.Meeting, error)
 	List(ctx context.Context, userID domain.UserID) ([]*domain.MeetingInfo, error)
 	Save(ctx context.Context, meeting *domain.Meeting) error
 }

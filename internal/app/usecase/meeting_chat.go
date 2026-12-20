@@ -35,7 +35,11 @@ func (usecase *ChatMeetingUseCase) Execute(
 
 	start := time.Now()
 
-	answer, err := usecase.agent.Chat(ctx, data.MeetingID, data.Question)
+	if _, err := usecase.meetings.GetForUser(ctx, data.MeetingID, data.UserID); err != nil {
+		return dto.ChatMeetingResult{}, err
+	}
+
+	answer, err := usecase.agent.Chat(ctx, data.UserID, data.MeetingID, data.Question)
 
 	if err != nil {
 		return dto.ChatMeetingResult{}, err

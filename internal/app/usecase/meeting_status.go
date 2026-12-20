@@ -24,7 +24,7 @@ func (usecase *GetMeetingStatusUseCase) Execute(
 		"meeting_id", data.MeetingID,
 	)
 
-	meeting, err := usecase.meetings.Get(ctx, data.MeetingID)
+	meeting, err := usecase.meetings.GetForUser(ctx, data.MeetingID, data.UserID)
 
 	if err != nil {
 		return domain.MeetingStatus{}, err

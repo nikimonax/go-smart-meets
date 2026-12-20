@@ -57,11 +57,12 @@ var _ interfaces.MeetingAgentClient = (*MeetingAgent)(nil)
 // Chat implements [interfaces.MeetingAgentClient].
 func (agent *MeetingAgent) Chat(
 	ctx context.Context,
+	userID domain.UserID,
 	meetingID domain.MeetingID,
 	question string,
 ) (string, error) {
 	message, err := agent.react.Generate(
-		WithMeetingID(ctx, meetingID),
+		WithUserID(WithMeetingID(ctx, meetingID), userID),
 		[]*schema.Message{schema.UserMessage(question)},
 	)
 
@@ -139,6 +140,24 @@ func MeetingIDFromContext(ctx context.Context) (domain.MeetingID, error) {
 	return id, nil
 }
 
+type userIDContextKey struct{}
+
+// WithUserID stores the user asking about the meeting in the context,
+// so the tools only read data of the meetings the user owns.
+func WithUserID(ctx context.Context, id domain.UserID) context.Context {
+	return context.WithValue(ctx, userIDContextKey{}, id)
+}
+
+func UserIDFromContext(ctx context.Context) (domain.UserID, error) {
+	id, ok := ctx.Value(userIDContextKey{}).(domain.UserID)
+
+	if !ok {
+		return domain.UserID{}, fmt.Errorf("no user id in context")
+	}
+
+	return id, nil
+}
+
 // meetingTools implements the tools the ReAct agent can call to inspect
 // the meeting's data. The meeting itself is taken from the context.
 type meetingTools struct {
@@ -197,13 +216,7 @@ func (tools *meetingTools) getMeetingInfo(
 	ctx context.Context,
 	_ *getMeetingInfoParams,
 ) (string, error) {
-	meetingID, err := MeetingIDFromContext(ctx)
-
-	if err != nil {
-		return "", err
-	}
-
-	meeting, err := tools.Meetings.Get(ctx, meetingID)
+	meeting, err := tools.getMeeting(ctx)
 
 	if err != nil {
 		return "", err
@@ -256,13 +269,7 @@ func (tools *meetingTools) searchTranscription(
 		return "", fmt.Errorf("query is empty")
 	}
 
-	meetingID, err := MeetingIDFromContext(ctx)
-
-	if err != nil {
-		return "", err
-	}
-
-	meeting, err := tools.Meetings.Get(ctx, meetingID)
+	meeting, err := tools.getMeeting(ctx)
 
 	if err != nil {
 		return "", err
@@ -307,19 +314,32 @@ func (tools *meetingTools) searchTranscription(
 	return builder.String(), nil
 }
 
+// getMeeting fetches the meeting the agent was asked about and verifies
+// that it belongs to the user who started the chat, so the tools can never
+// read data of someone else's meeting.
+func (tools *meetingTools) getMeeting(ctx context.Context) (*domain.Meeting, error) {
+	meetingID, err := MeetingIDFromContext(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	userID, err := UserIDFromContext(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return tools.Meetings.GetForUser(ctx, meetingID, userID)
+}
+
 // attachment downloads the meeting's attachment of the given kind and
 // returns its content as a string.
 func (tools *meetingTools) attachment(
 	ctx context.Context,
 	kind domain.AttachmentKind,
 ) (string, error) {
-	meetingID, err := MeetingIDFromContext(ctx)
-
-	if err != nil {
-		return "", err
-	}
-
-	meeting, err := tools.Meetings.Get(ctx, meetingID)
+	meeting, err := tools.getMeeting(ctx)
 
 	if err != nil {
 		return "", err

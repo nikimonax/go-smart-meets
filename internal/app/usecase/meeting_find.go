@@ -39,7 +39,7 @@ func (usecase *FindMeetingAttachmentUseCase) Execute(
 		return nil, fmt.Errorf("search is not supported for '%s' attachment", data.Kind)
 	}
 
-	meeting, err := usecase.meetings.Get(ctx, data.MeetingID)
+	meeting, err := usecase.meetings.GetForUser(ctx, data.MeetingID, data.UserID)
 
 	if err != nil {
 		return nil, err

@@ -50,6 +50,31 @@ func (repo *PgxMeetingRepository) Get(
 		return nil, mapError(err)
 	}
 
+	return repo.meetingWithAttachments(ctx, &data)
+}
+
+// GetForUser implements [interfaces.MeetingRepository].
+func (repo *PgxMeetingRepository) GetForUser(
+	ctx context.Context,
+	id domain.MeetingID,
+	userID domain.UserID,
+) (*domain.Meeting, error) {
+	data, err := repo.queries.SelectUserMeeting(ctx, generated.SelectUserMeetingParams{
+		ID:        id,
+		CreatedBy: userID,
+	})
+
+	if err != nil {
+		return nil, mapError(err)
+	}
+
+	return repo.meetingWithAttachments(ctx, &data)
+}
+
+func (repo *PgxMeetingRepository) meetingWithAttachments(
+	ctx context.Context,
+	data *generated.Meeting,
+) (*domain.Meeting, error) {
 	meeting := domain.Meeting{
 		ID:        data.ID,
 		Name:      data.Name,
@@ -63,7 +88,7 @@ func (repo *PgxMeetingRepository) Get(
 		},
 	}
 
-	err = repo.selectAttachments(ctx, meeting.ID, &meeting.Attachments)
+	err := repo.selectAttachments(ctx, meeting.ID, &meeting.Attachments)
 
 	if err != nil {
 		return nil, err
