@@ -1,6 +1,7 @@
 package search_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -86,4 +87,50 @@ func TestGrepSearchStrategyEmptyQuery(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, matches)
+}
+
+func TestGrepSearchStrategyLongLines(t *testing.T) {
+	t.Parallel()
+
+	strategy := search.NewGrepSearchStrategy()
+
+	// A summary is a single-line JSON document; make sure a line well
+	// above the default 64KB scanner limit does not fail the search.
+	prefix := strings.Repeat("x", 200*1024)
+	longLine := `{"summary":"` + prefix + ` needle ","meta":1}`
+
+	content := strings.NewReader("short line\n" + longLine + "\nneedle tail\n")
+
+	matches, err := strategy.Find(t.Context(), content, "needle")
+
+	require.NoError(t, err)
+	require.Len(t, matches, 2)
+
+	assert.Equal(t, 2, matches[0].LineNumber)
+	assert.Equal(t, longLine, matches[0].Snippet)
+
+	assert.Equal(t, 3, matches[1].LineNumber)
+}
+
+func TestGrepSearchStrategyContextCanceled(t *testing.T) {
+	t.Parallel()
+
+	strategy := search.NewGrepSearchStrategy()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	// The endless reader would keep Scan busy forever; the strategy
+	// must notice the canceled context instead of scanning on.
+	matches, err := strategy.Find(ctx, endlessReader{}, "needle")
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Empty(t, matches)
+}
+
+// endlessReader never returns EOF; it serves the same line forever.
+type endlessReader struct{}
+
+func (endlessReader) Read(p []byte) (int, error) {
+	return copy(p, "line without needle\n"), nil
 }

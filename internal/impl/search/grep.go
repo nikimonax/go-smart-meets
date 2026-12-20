@@ -10,9 +10,11 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 )
 
-// GrepSearchStrategy is a grep-like exact text search over an
-// attachment content stream. Each match points to a single line
-// containing the query, with Spans covering each query occurrence.
+const (
+	initialScanBufferSize = 64 * 1024
+	maxScanBufferSize     = 10 * 1024 * 1024
+)
+
 type GrepSearchStrategy struct{}
 
 func NewGrepSearchStrategy() *GrepSearchStrategy {
@@ -20,7 +22,7 @@ func NewGrepSearchStrategy() *GrepSearchStrategy {
 }
 
 func (strategy *GrepSearchStrategy) Find(
-	_ context.Context,
+	ctx context.Context,
 	content io.Reader,
 	query string,
 ) ([]dto.Match, error) {
@@ -31,10 +33,15 @@ func (strategy *GrepSearchStrategy) Find(
 	var matches []dto.Match
 
 	scanner := bufio.NewScanner(content)
+	scanner.Buffer(make([]byte, 0, initialScanBufferSize), maxScanBufferSize)
 
 	lineNumber := 0
 
 	for scanner.Scan() {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+
 		lineNumber++
 
 		line := scanner.Text()
