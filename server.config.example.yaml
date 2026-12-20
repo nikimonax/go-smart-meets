@@ -43,6 +43,10 @@ auth:
   access_token_ttl: 15m
   refresh_token_ttl: 720h
 
+uploads:
+  # maximum audio upload size in bytes (200 MiB)
+  max_size: 209715200
+
 jobs:
   orphan_cleanup:
     interval: 1h

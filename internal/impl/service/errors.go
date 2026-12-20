@@ -36,11 +36,18 @@ func mapUseCaseError(err error) error {
 		errors.Is(err, usecase.ErrNoTranscription):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
+	// ResourceExhausted: the upload is larger than the configured limit.
+	case errors.Is(err, helper.ErrUploadTooLarge):
+		return status.Error(codes.ResourceExhausted, err.Error())
+
 	// InvalidArgument.
 	case errors.Is(err, usecase.ErrWeakPassword),
 		errors.Is(err, usecase.ErrEmptyQuestion),
 		errors.Is(err, usecase.ErrEmptyQuery),
-		errors.Is(err, helper.ErrChecksumMismatch):
+		errors.Is(err, helper.ErrChecksumMismatch),
+		errors.Is(err, helper.ErrInvalidContentType),
+		errors.Is(err, helper.ErrUnsupportedAudioContentType),
+		errors.Is(err, helper.ErrContentTypeMismatch):
 		return status.Error(codes.InvalidArgument, err.Error())
 
 	// AlreadyExists.

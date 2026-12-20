@@ -55,6 +55,8 @@ func NewAttachmentProcessor(
 	logger *slog.Logger,
 	uow interfaces.UnitOfWork,
 	objects interfaces.ObjectStorage,
+	detector interfaces.ContentTypeDetector,
+	uploaderConfig UploaderConfig,
 	config AttachmentProcessConfig,
 ) *AttachmentProcessor {
 	return &AttachmentProcessor{
@@ -62,7 +64,7 @@ func NewAttachmentProcessor(
 		config:   config,
 		uow:      uow,
 		objects:  objects,
-		uploader: NewUploader(logger, uow, objects),
+		uploader: NewUploader(logger, uow, objects, detector, uploaderConfig),
 	}
 }
 

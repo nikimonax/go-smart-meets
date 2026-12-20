@@ -34,6 +34,8 @@ func NewSummaryMeetingUseCase(
 	uow interfaces.UnitOfWork,
 	objects interfaces.ObjectStorage,
 	summary interfaces.SummaryClient,
+	detector interfaces.ContentTypeDetector,
+	uploaderConfig helper.UploaderConfig,
 ) *SummaryMeetingUseCase {
 	config := helper.AttachmentProcessConfig{
 		Step:        domain.MeetingProcessSummaryStep,
@@ -72,6 +74,13 @@ func NewSummaryMeetingUseCase(
 	}
 
 	return &SummaryMeetingUseCase{
-		processor: helper.NewAttachmentProcessor(logger, uow, objects, config),
+		processor: helper.NewAttachmentProcessor(
+			logger,
+			uow,
+			objects,
+			detector,
+			uploaderConfig,
+			config,
+		),
 	}
 }

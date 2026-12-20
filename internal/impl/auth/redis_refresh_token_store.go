@@ -70,7 +70,10 @@ func (store *RedisRefreshTokenStore) Get(ctx context.Context, token string) (dom
 // Take implements [interfaces.RefreshTokenStore]. GETDEL makes the
 // read-and-revoke atomic, so a refresh token cannot be replayed by two
 // concurrent requests: only one of them receives the user ID.
-func (store *RedisRefreshTokenStore) Take(ctx context.Context, token string) (domain.UserID, error) {
+func (store *RedisRefreshTokenStore) Take(
+	ctx context.Context,
+	token string,
+) (domain.UserID, error) {
 	value, err := store.client.GetDel(ctx, store.key(token)).Result()
 
 	if err != nil {

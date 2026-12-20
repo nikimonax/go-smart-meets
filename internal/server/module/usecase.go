@@ -12,6 +12,7 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
+	"github.com/nikimonax/go-smart-meets/internal/app/usecase/helper"
 	"github.com/nikimonax/go-smart-meets/internal/impl/auth"
 	"github.com/nikimonax/go-smart-meets/internal/impl/background"
 	"github.com/nikimonax/go-smart-meets/internal/impl/object"
@@ -31,6 +32,8 @@ func UseCaseModule() fx.Option {
 			provideTokenIssuer,
 			provideSearchStrategy,
 			provideObjectStorage,
+			provideContentTypeDetector,
+			provideUploaderConfig,
 			providePgxUserRepository,
 			providePgxMeetingRepository,
 			providePgxUploadRepository,
@@ -81,6 +84,14 @@ func provideObjectStorage(
 	objects *object.S3ObjectStorage,
 ) interfaces.ObjectStorage {
 	return objects
+}
+
+func provideContentTypeDetector() interfaces.ContentTypeDetector {
+	return object.NewMimetypeContentTypeDetector()
+}
+
+func provideUploaderConfig(cfg *config.Config) helper.UploaderConfig {
+	return helper.UploaderConfig{MaxSize: cfg.Uploads.MaxSize}
 }
 
 func providePgxUserRepository(

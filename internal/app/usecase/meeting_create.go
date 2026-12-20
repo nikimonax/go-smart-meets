@@ -68,9 +68,11 @@ func NewCreateMeetingUseCase(
 	logger *slog.Logger,
 	uow interfaces.UnitOfWork,
 	objects interfaces.ObjectStorage,
+	detector interfaces.ContentTypeDetector,
+	uploaderConfig helper.UploaderConfig,
 ) *CreateMeetingUseCase {
 	return &CreateMeetingUseCase{
 		logger:   logger,
-		uploader: helper.NewUploader(logger, uow, objects),
+		uploader: helper.NewUploader(logger, uow, objects, detector, uploaderConfig),
 	}
 }

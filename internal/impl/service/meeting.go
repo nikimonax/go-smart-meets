@@ -55,6 +55,14 @@ func (service *MeetingService) UploadAudio(
 
 	metadata := firstReq.GetMetadata()
 
+	if !domain.IsSupportedAudioContentType(metadata.GetMimeType()) {
+		return status.Errorf(
+			codes.InvalidArgument,
+			"unsupported audio content type %q",
+			metadata.GetMimeType(),
+		)
+	}
+
 	userID, err := UserIDFromContext(stream.Context())
 
 	if err != nil {

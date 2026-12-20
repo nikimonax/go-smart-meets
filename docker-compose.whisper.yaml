@@ -51,6 +51,7 @@ services:
       --port 8080
       -m /models/ggml-${WHISPER_MODEL:?}.bin
       --flash-attn
+    #  --convert # uses ffmpeg to convert audio
     # -- vulkan -- #
     devices:
       - /dev/dri:/dev/dri

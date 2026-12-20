@@ -34,6 +34,8 @@ const (
 
 	DefaultOrphanCleanupInterval  = time.Hour
 	DefaultOrphanCleanupOlderThan = time.Hour * 24
+
+	DefaultUploadMaxSize = 200 << 20 // 200 MiB
 )
 
 type ListenConfig struct {
@@ -165,6 +167,10 @@ type AuthConfig struct {
 	RefreshTokenTTL time.Duration `koanf:"refresh_token_ttl" validate:"required"`
 }
 
+type UploadsConfig struct {
+	MaxSize int64 `koanf:"max_size" validate:"required,gt=0"`
+}
+
 type JobConfig struct {
 	MaxAttempts int `koanf:"max_attempts" validate:"gte=0"`
 }
@@ -196,6 +202,7 @@ type Config struct {
 	Whisper  WhisperConfig  `koanf:"whisper"`
 	LLM      LLMConfig      `koanf:"llm"`
 	Auth     AuthConfig     `koanf:"auth"`
+	Uploads  UploadsConfig  `koanf:"uploads"`
 	Jobs     JobsConfig     `koanf:"jobs"`
 }
 
@@ -227,6 +234,9 @@ func NewDefaultConfig() *Config {
 		Auth: AuthConfig{
 			AccessTokenTTL:  DefaultAccessTokenTTL,
 			RefreshTokenTTL: DefaultRefreshTokenTTL,
+		},
+		Uploads: UploadsConfig{
+			MaxSize: DefaultUploadMaxSize,
 		},
 		Jobs: JobsConfig{
 			OrphanCleanup: OrphanCleanupConfig{

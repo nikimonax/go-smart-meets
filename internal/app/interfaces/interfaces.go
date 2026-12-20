@@ -54,6 +54,22 @@ type ObjectStorage interface {
 	Delete(ctx context.Context, key domain.ObjectKey) error
 }
 
+// ContentTypeDetector inspects a content stream and detects the type
+// of its content, e.g. by looking for magic number signatures in the
+// leading bytes of the stream.
+type ContentTypeDetector interface {
+	// Detect reads the leading bytes from the reader and returns the
+	// detected content type along with a reader yielding the full
+	// content: the bytes consumed during the detection are put back in
+	// front of the stream, so the whole content stays readable.
+	Detect(reader io.Reader) (contentType string, content io.Reader, err error)
+	// Match reports whether the detected content type matches the
+	// declared one. The comparison ignores optional MIME parameters and
+	// accounts for common MIME type aliases (e.g. an audio-only webm
+	// stream can be declared both as audio/webm and video/webm).
+	Match(detected, declared string) bool
+}
+
 // TokenIssuer issues access and refresh tokens for a user.
 type TokenIssuer interface {
 	// Issue returns a fresh pair of access and refresh tokens for the user.

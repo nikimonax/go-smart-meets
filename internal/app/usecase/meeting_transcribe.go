@@ -31,6 +31,8 @@ func NewTranscribeMeetingUseCase(
 	uow interfaces.UnitOfWork,
 	objects interfaces.ObjectStorage,
 	transcript interfaces.TranscriptionClient,
+	detector interfaces.ContentTypeDetector,
+	uploaderConfig helper.UploaderConfig,
 ) *TranscribeMeetingUseCase {
 	config := helper.AttachmentProcessConfig{
 		Step:        domain.MeetingProcessTranscribeStep,
@@ -47,6 +49,13 @@ func NewTranscribeMeetingUseCase(
 	}
 
 	return &TranscribeMeetingUseCase{
-		processor: helper.NewAttachmentProcessor(logger, uow, objects, config),
+		processor: helper.NewAttachmentProcessor(
+			logger,
+			uow,
+			objects,
+			detector,
+			uploaderConfig,
+			config,
+		),
 	}
 }
