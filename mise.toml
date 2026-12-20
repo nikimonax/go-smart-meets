@@ -2,6 +2,7 @@
 go = "1.27"
 golangci-lint = "2.15.0"
 sqlc = "1.31.1"
+mockery = "3.9.2"
 buf = "1.76.0"
 protoc-gen-go = "1.36.12"
 protoc-gen-go-grpc = "1.6.2"

@@ -2,6 +2,7 @@
 __pycache__
 
 bin
+out
 
 server.config.yaml
 .env

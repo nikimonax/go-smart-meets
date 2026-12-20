@@ -57,8 +57,9 @@ test: | $(OUT_DIR)
 
 .PHONY: cover
 cover: $(COV_FILE)
-	sed -i '/internal\/testing/d' $(COV_FILE) && \
-	sed -i '/internal\/gen/d' $(COV_FILE) && \
+	grep -vE '/internal/(impl/(database|service)/generated|testing|gen)/' \
+		$(COV_FILE) > $(COV_FILE).filtered && \
+	mv $(COV_FILE).filtered $(COV_FILE) && \
 	go tool cover -func=$(COV_FILE)
 
 .PHONY: cover-html
@@ -118,6 +119,10 @@ run-server run-client: run-%: $(BIN_DIR)/smart-meets-%
 gen generate: _check_buf_cmd
 	sqlc generate
 	buf generate
+
+.PHONY: mocks
+mocks:
+	mockery
 
 # ========== checks ========== #
 
