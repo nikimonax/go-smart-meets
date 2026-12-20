@@ -48,6 +48,11 @@ type Meeting interface {
 		id domain.MeetingID,
 	) (domain.MeetingStatus, error)
 
+	Retry(
+		ctx context.Context,
+		id domain.MeetingID,
+	) error
+
 	List(
 		ctx context.Context,
 	) ([]*domain.MeetingInfo, error)

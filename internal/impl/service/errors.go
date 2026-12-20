@@ -11,6 +11,7 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase/helper"
+	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
 // mapUseCaseError converts the errors the application layer is
@@ -36,7 +37,8 @@ func mapUseCaseError(err error) error {
 	// FailedPrecondition: the request is valid, but the meeting
 	// has not been processed to the required state yet.
 	case errors.Is(err, usecase.ErrNoAudio),
-		errors.Is(err, usecase.ErrNoTranscription):
+		errors.Is(err, usecase.ErrNoTranscription),
+		errors.Is(err, domain.ErrMeetingNotFailed):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ResourceExhausted: the upload is larger than the configured limit.

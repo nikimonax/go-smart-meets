@@ -184,6 +184,16 @@ func (meeting *Meeting) FailProcess(err error, final bool) {
 	}
 }
 
+func (meeting *Meeting) RetryProcess() error {
+	if meeting.Status.State != MeetingFailed {
+		return ErrMeetingNotFailed
+	}
+
+	meeting.Status = MeetingStatus{State: MeetingCreated}
+
+	return nil
+}
+
 const defaultMeetingNameLayout = "2006-01-02 15:04"
 
 func DefaultMeetingName(t time.Time) string {

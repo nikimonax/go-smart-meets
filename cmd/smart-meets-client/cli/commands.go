@@ -225,6 +225,26 @@ func (cmd *Status) Run(ctx *Context) error {
 	return nil
 }
 
+type Retry struct {
+	ID string `arg:"" help:"meeting ID"`
+}
+
+func (cmd *Retry) Run(ctx *Context) error {
+	meetingID, err := uuid.Parse(cmd.ID)
+
+	if err != nil {
+		return err
+	}
+
+	if err := ctx.Meeting().Retry(ctx, meetingID); err != nil {
+		return err
+	}
+
+	fmt.Printf("meeting %s processing retry scheduled\n", meetingID)
+
+	return nil
+}
+
 type Get struct {
 	ID   string `arg:"" help:"meeting ID"`
 	Kind string `       help:"attachment kind" default:"transcription" enum:"transcription,summary"`

@@ -14,6 +14,7 @@ type Options struct {
 	Logout   Logout   `cmd:"" help:"revoke the refresh token and drop stored tokens"`
 	Load     Load     `cmd:"" help:"load meeting audio file to the server"`
 	Status   Status   `cmd:"" help:"show current meeting process status"`
+	Retry    Retry    `cmd:"" help:"retry failed meeting processing"`
 	List     List     `cmd:"" help:"list all meetings"`
 	Get      Get      `cmd:"" help:"get meeting attachment (transcription or summary)"`
 	Find     Find     `cmd:"" help:"search keyword over meeting attachment"`
@@ -22,7 +23,6 @@ type Options struct {
 	Version kong.VersionFlag `help:"show version and exit"`
 
 	// TODO
-	// Retry
 	// Delete
 }
 

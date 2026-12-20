@@ -33,6 +33,12 @@ message GetMeetingStatusResponse {
   string last_error = 4;
 }
 
+message RetryMeetingRequest {
+  string meeting_id = 1;
+}
+
+message RetryMeetingResponse {}
+
 message GetMeetingAttachmentRequest {
   string meeting_id = 1;
   string kind = 2;
@@ -92,6 +98,7 @@ message ChatResponse {
 service MeetingService {
   rpc UploadAudio(stream UploadAudioRequest) returns (UploadAudioResponse);
   rpc GetMeetingStatus(GetMeetingStatusRequest) returns (GetMeetingStatusResponse);
+  rpc RetryMeeting(RetryMeetingRequest) returns (RetryMeetingResponse);
   rpc GetMeetingAttachment(GetMeetingAttachmentRequest) returns (stream GetMeetingAttachmentResponse);
   rpc ListMeetings(ListMeetingsRequest) returns (ListMeetingsResponse);
   rpc FindMeetingAttachment(FindMeetingAttachmentRequest) returns (stream FindMeetingAttachmentResponse);
