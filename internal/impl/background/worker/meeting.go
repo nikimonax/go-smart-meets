@@ -45,11 +45,21 @@ func (worker *MeetingProcessWorker) Work(
 
 	var holder errHolder
 
+	worker.logger.InfoContext(ctx, "meeting processing started",
+		"meeting_id", job.Args.MeetingID,
+		"job_id", job.ID,
+	)
+
 	river.ResumableStep(
 		ctx,
 		domain.MeetingProcessTranscribeStep.String(),
 		nil,
 		holder.SaveErr(func(ctx context.Context) error {
+			worker.logger.DebugContext(ctx, "running step",
+				"meeting_id", job.Args.MeetingID,
+				"step", domain.MeetingProcessTranscribeStep.String(),
+			)
+
 			return worker.transcribe.Execute(ctx, dto.TranscribeMeeting{
 				MeetingID: job.Args.MeetingID,
 			})
@@ -61,13 +71,31 @@ func (worker *MeetingProcessWorker) Work(
 		domain.MeetingProcessSummaryStep.String(),
 		nil,
 		holder.SaveErr(func(ctx context.Context) error {
+			worker.logger.DebugContext(ctx, "running step",
+				"meeting_id", job.Args.MeetingID,
+				"step", domain.MeetingProcessSummaryStep.String(),
+			)
+
 			return worker.summary.Execute(ctx, dto.SummaryMeeting{
 				MeetingID: job.Args.MeetingID,
 			})
 		}),
 	)
 
-	return holder.Err()
+	if err := holder.Err(); err != nil {
+		worker.logger.ErrorContext(ctx, "meeting processing failed",
+			"meeting_id", job.Args.MeetingID,
+			"error", err,
+		)
+
+		return err
+	}
+
+	worker.logger.InfoContext(ctx, "meeting processing finished",
+		"meeting_id", job.Args.MeetingID,
+	)
+
+	return nil
 }
 
 // WorkEnd implements [rivertype.HookWorkEnd].
@@ -89,14 +117,37 @@ func (worker *MeetingProcessWorker) WorkEnd(
 	meeting, err := worker.meetings.Get(ctx, args.MeetingID)
 
 	if err != nil {
+		worker.logger.ErrorContext(ctx, "meeting processing hook failed",
+			"meeting_id", args.MeetingID,
+			"error", err,
+		)
+
 		return err
 	}
 
 	if jobErr == nil {
 		meeting.CompleteProcess()
+
+		worker.logger.InfoContext(ctx, "meeting processing completed",
+			"meeting_id", args.MeetingID,
+		)
 	} else {
 		isFinal := job.Attempt >= job.MaxAttempts
 		meeting.FailProcess(jobErr, isFinal)
+
+		level := slog.LevelWarn
+
+		if isFinal {
+			level = slog.LevelError
+		}
+
+		worker.logger.Log(ctx, level, "meeting processing attempt failed",
+			"meeting_id", args.MeetingID,
+			"error", jobErr,
+			"attempt", job.Attempt,
+			"max_attempts", job.MaxAttempts,
+			"final", isFinal,
+		)
 	}
 
 	return worker.meetings.Save(ctx, meeting)
@@ -116,7 +167,7 @@ func NewMeetingProcessWorker(
 	meetings interfaces.MeetingRepository,
 ) *MeetingProcessWorker {
 	return &MeetingProcessWorker{
-		logger:     logger,
+		logger:     logger.With("module", "worker", "worker", MeetingProcessKind),
 		transcribe: transcribe,
 		summary:    summary,
 		meetings:   meetings,

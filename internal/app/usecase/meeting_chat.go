@@ -3,7 +3,9 @@ package usecase
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
@@ -12,6 +14,8 @@ import (
 var ErrEmptyQuestion = errors.New("question is empty")
 
 type ChatMeetingUseCase struct {
+	logger *slog.Logger
+
 	meetings interfaces.MeetingRepository
 	agent    interfaces.MeetingAgentClient
 }
@@ -24,9 +28,12 @@ func (usecase *ChatMeetingUseCase) Execute(
 		return dto.ChatMeetingResult{}, ErrEmptyQuestion
 	}
 
-	if _, err := usecase.meetings.Get(ctx, data.MeetingID); err != nil {
-		return dto.ChatMeetingResult{}, err
-	}
+	usecase.logger.InfoContext(ctx, "meeting chat started",
+		"user_id", data.UserID,
+		"meeting_id", data.MeetingID,
+	)
+
+	start := time.Now()
 
 	answer, err := usecase.agent.Chat(ctx, data.MeetingID, data.Question)
 
@@ -34,14 +41,22 @@ func (usecase *ChatMeetingUseCase) Execute(
 		return dto.ChatMeetingResult{}, err
 	}
 
+	usecase.logger.InfoContext(ctx, "meeting chat finished",
+		"user_id", data.UserID,
+		"meeting_id", data.MeetingID,
+		"duration", time.Since(start),
+	)
+
 	return dto.ChatMeetingResult{Answer: answer}, nil
 }
 
 func NewChatMeetingUseCase(
+	logger *slog.Logger,
 	meetings interfaces.MeetingRepository,
 	agent interfaces.MeetingAgentClient,
 ) *ChatMeetingUseCase {
 	return &ChatMeetingUseCase{
+		logger:   logger,
 		meetings: meetings,
 		agent:    agent,
 	}

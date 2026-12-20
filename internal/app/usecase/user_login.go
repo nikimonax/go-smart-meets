@@ -26,6 +26,8 @@ func (usecase *LoginUserUseCase) Execute(
 
 	if err != nil {
 		if errors.Is(err, interfaces.ErrNotFound) {
+			usecase.logger.WarnContext(ctx, "login failed", "username", data.Username)
+
 			return dto.LoginUserResult{}, ErrInvalidCredentials
 		}
 
@@ -39,6 +41,8 @@ func (usecase *LoginUserUseCase) Execute(
 	}
 
 	if !valid {
+		usecase.logger.WarnContext(ctx, "login failed", "username", data.Username)
+
 		return dto.LoginUserResult{}, ErrInvalidCredentials
 	}
 
@@ -56,6 +60,11 @@ func (usecase *LoginUserUseCase) Execute(
 	); err != nil {
 		return dto.LoginUserResult{}, err
 	}
+
+	usecase.logger.InfoContext(ctx, "user logged in",
+		"user_id", user.ID,
+		"username", data.Username,
+	)
 
 	return dto.LoginUserResult(pair), nil
 }

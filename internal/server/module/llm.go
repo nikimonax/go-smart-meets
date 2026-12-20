@@ -2,6 +2,7 @@ package module
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/openai/openai-go/v4"
 	"github.com/openai/openai-go/v4/option"
@@ -23,13 +24,17 @@ func LLMModule() fx.Option {
 	)
 }
 
-func provideSummaryClient(cfg *config.Config) (interfaces.SummaryClient, error) {
+func provideSummaryClient(
+	logger *slog.Logger,
+	cfg *config.Config,
+) (interfaces.SummaryClient, error) {
 	client, err := summary.NewOpenAISummaryClient(
 		openai.NewClient(
 			option.WithBaseURL(cfg.LLM.BaseURL),
 		),
 		&summary.OpenAISummaryClientParams{
-			Model: cfg.LLM.Model,
+			Model:  cfg.LLM.Model,
+			Logger: logger.With("module", "llm", "client", "summary"),
 		},
 	)
 

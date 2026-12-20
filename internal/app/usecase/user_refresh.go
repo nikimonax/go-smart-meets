@@ -53,6 +53,8 @@ func (usecase *RefreshUserUseCase) Execute(
 		return dto.LoginUserResult{}, err
 	}
 
+	usecase.logger.InfoContext(ctx, "user tokens refreshed", "user_id", userID)
+
 	return dto.LoginUserResult(pair), nil
 }
 

@@ -37,6 +37,11 @@ func (usecase *RegisterUserUseCase) Execute(
 		return dto.RegisterUserResult{}, err
 	}
 
+	usecase.logger.InfoContext(ctx, "user registered",
+		"user_id", user.ID,
+		"username", data.Username,
+	)
+
 	return dto.RegisterUserResult{UserID: user.ID}, nil
 }
 

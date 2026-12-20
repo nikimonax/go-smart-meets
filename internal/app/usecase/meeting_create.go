@@ -20,6 +20,8 @@ func (usecase *CreateMeetingUseCase) Execute(
 	ctx context.Context,
 	data dto.CreateMeeting,
 ) (dto.CreateMeetingResult, error) {
+	usecase.logger.DebugContext(ctx, "meeting creation started", "user_id", data.UserID)
+
 	var meetingID domain.MeetingID
 
 	// 1. upload audio and create new meeting with attached audio file
@@ -54,7 +56,10 @@ func (usecase *CreateMeetingUseCase) Execute(
 		return dto.CreateMeetingResult{}, err
 	}
 
-	usecase.logger.InfoContext(ctx, "new meeting created", "meeting_id", meetingID)
+	usecase.logger.InfoContext(ctx, "new meeting created",
+		"user_id", data.UserID,
+		"meeting_id", meetingID,
+	)
 
 	return dto.CreateMeetingResult{MeetingID: meetingID}, nil
 }

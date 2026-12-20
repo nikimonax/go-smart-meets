@@ -3,7 +3,9 @@ package config
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -19,6 +21,9 @@ import (
 )
 
 const (
+	DefaultLoggingEnv   = "dev"
+	DefaultLoggingLevel = "info"
+
 	DefaultS3Region = "us-east-1"
 	DefaultS3Bucket = metainfo.AppName
 
@@ -53,6 +58,25 @@ func (cfg *HTTPClientConfig) URL() *url.URL {
 	}
 
 	return u
+}
+
+type LoggingConfig struct {
+	Env   string `koanf:"env"   validate:"required,oneof=dev prod"`
+	Level string `koanf:"level" validate:"required,oneof=debug info warn error"`
+}
+
+func (cfg *LoggingConfig) IsProduction() bool {
+	return cfg.Env == "prod"
+}
+
+func (cfg *LoggingConfig) SlogLevel() slog.Level {
+	var level slog.Level
+
+	if err := level.UnmarshalText([]byte(strings.ToLower(cfg.Level))); err != nil {
+		panic(fmt.Sprintf("invalid logging level %q: %v", cfg.Level, err))
+	}
+
+	return level
 }
 
 type DatabaseConfig struct {
@@ -165,6 +189,7 @@ type JobsConfig struct {
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
+	Logging  LoggingConfig  `koanf:"logging"`
 	Database DatabaseConfig `koanf:"database"`
 	Cache    CacheConfig    `koanf:"cache"`
 	S3       S3Config       `koanf:"s3"`
@@ -187,6 +212,10 @@ func NewDefaultConfig() *Config {
 		GRPC: ListenConfig{
 			Host: "localhost",
 			Port: 8081,
+		},
+		Logging: LoggingConfig{
+			Env:   DefaultLoggingEnv,
+			Level: DefaultLoggingLevel,
 		},
 		Cache: CacheConfig{
 			DB: DefaultCacheDB,

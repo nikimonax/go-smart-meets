@@ -1,6 +1,7 @@
 package module
 
 import (
+	"log/slog"
 	"net/http"
 
 	"go.uber.org/fx"
@@ -17,9 +18,18 @@ func TranscriptionModule() fx.Option {
 	)
 }
 
-func provideTranscriptionClient(cfg *config.Config) interfaces.TranscriptionClient {
+func provideTranscriptionClient(
+	cfg *config.Config,
+	logger *slog.Logger,
+) interfaces.TranscriptionClient {
+	client := &http.Client{
+		Transport: transcript.NewLoggingTransport(
+			logger.With("module", "transcription", "package", "whisper"),
+			http.DefaultTransport,
+		),
+	}
+
 	return transcript.NewWhisperAdapter(
-		// TODO: logging
-		transcript.NewWhisperClient(cfg.Whisper.URL(), new(http.Client)),
+		transcript.NewWhisperClient(cfg.Whisper.URL(), client),
 	)
 }

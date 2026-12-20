@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"log/slog"
+	"time"
 
 	"github.com/openai/openai-go/v4"
 	"github.com/openai/openai-go/v4/shared"
@@ -17,12 +19,15 @@ const summaryPrompt = "Analyze the transcript provided by the user and produce a
 
 type OpenAISummaryClientParams struct {
 	Model string
+
+	Logger *slog.Logger
 }
 
 type OpenAISummaryClient struct {
 	openai openai.Client
 	params *OpenAISummaryClientParams
 	schema map[string]any
+	logger *slog.Logger
 }
 
 // Summary implements [interfaces.SummaryClient].
@@ -35,6 +40,13 @@ func (client *OpenAISummaryClient) Summary(
 	if err != nil {
 		return nil, err
 	}
+
+	start := time.Now()
+
+	client.logger.InfoContext(ctx, "summarization started",
+		"model", client.params.Model,
+		"input_bytes", len(full),
+	)
 
 	res, err := client.openai.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
 		Model: client.params.Model,
@@ -67,10 +79,23 @@ func (client *OpenAISummaryClient) Summary(
 	})
 
 	if err != nil {
+		client.logger.ErrorContext(ctx, "summarization failed",
+			"model", client.params.Model,
+			"error", err,
+		)
+
 		return nil, err
 	}
 
-	buf := bytes.NewBufferString(res.Choices[0].Message.Content)
+	content := res.Choices[0].Message.Content
+
+	client.logger.InfoContext(ctx, "summarization finished",
+		"model", client.params.Model,
+		"duration", time.Since(start),
+		"output_bytes", len(content),
+	)
+
+	buf := bytes.NewBufferString(content)
 	return io.NopCloser(buf), nil
 }
 
@@ -86,9 +111,16 @@ func NewOpenAISummaryClient(
 		return nil, err
 	}
 
+	logger := params.Logger
+
+	if logger == nil {
+		logger = slog.Default()
+	}
+
 	return &OpenAISummaryClient{
 		openai: openai,
 		params: params,
 		schema: schema,
+		logger: logger,
 	}, nil
 }

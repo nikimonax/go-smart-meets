@@ -43,6 +43,13 @@ func provideS3Client(
 		"package", "aws-sdk",
 	)
 
+	// verbose SDK request/response logging only makes sense on debug level
+	var logMode aws.ClientLogMode
+
+	if cfg.Logging.SlogLevel() <= slog.LevelDebug {
+		logMode = aws.LogRequest | aws.LogResponse
+	}
+
 	return s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.UsePathStyle = cfg.S3.UsePathStyle
 		o.Logger = logging.LoggerFunc(func(
@@ -57,8 +64,7 @@ func provideS3Client(
 				logger.Debug(msg)
 			}
 		})
-		// TODO: better logging
-		o.ClientLogMode = aws.LogRequest | aws.LogResponse
+		o.ClientLogMode = logMode
 	}), nil
 }
 

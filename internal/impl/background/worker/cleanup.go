@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/riverqueue/river"
@@ -22,6 +23,8 @@ func (OrphanCleanupArgs) Kind() string {
 type OrphanCleanupWorker struct {
 	river.WorkerDefaults[OrphanCleanupArgs]
 
+	logger *slog.Logger
+
 	cleanup *usecase.OrphanCleanupUseCase
 }
 
@@ -30,7 +33,26 @@ func (worker *OrphanCleanupWorker) Work(
 	ctx context.Context,
 	job *river.Job[OrphanCleanupArgs],
 ) error {
-	return worker.cleanup.Execute(ctx, job.Args.OlderThan)
+	worker.logger.InfoContext(ctx, "orphan cleanup started",
+		"older_than", job.Args.OlderThan,
+	)
+
+	err := worker.cleanup.Execute(ctx, job.Args.OlderThan)
+
+	if err != nil {
+		worker.logger.ErrorContext(ctx, "orphan cleanup failed",
+			"older_than", job.Args.OlderThan,
+			"error", err,
+		)
+
+		return err
+	}
+
+	worker.logger.InfoContext(ctx, "orphan cleanup finished",
+		"older_than", job.Args.OlderThan,
+	)
+
+	return nil
 }
 
 func (worker *OrphanCleanupWorker) AttachTo(workers *river.Workers) error {
@@ -40,7 +62,11 @@ func (worker *OrphanCleanupWorker) AttachTo(workers *river.Workers) error {
 var _ river.Worker[OrphanCleanupArgs] = (*OrphanCleanupWorker)(nil)
 
 func NewOrphanCleanupWorker(
+	logger *slog.Logger,
 	cleanup *usecase.OrphanCleanupUseCase,
 ) *OrphanCleanupWorker {
-	return &OrphanCleanupWorker{cleanup: cleanup}
+	return &OrphanCleanupWorker{
+		logger:  logger.With("module", "worker", "worker", OrphanCleanupKind),
+		cleanup: cleanup,
+	}
 }

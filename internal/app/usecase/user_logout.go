@@ -14,9 +14,6 @@ type LogoutUserUseCase struct {
 	refreshToken interfaces.RefreshTokenStore
 }
 
-// Execute revokes the refresh token, so it can no longer be used
-// to obtain fresh token pairs. Revoking an unknown token is not an
-// error: logout is idempotent.
 func (usecase *LogoutUserUseCase) Execute(
 	ctx context.Context,
 	refreshToken string,
@@ -25,13 +22,23 @@ func (usecase *LogoutUserUseCase) Execute(
 		return ErrInvalidRefreshToken
 	}
 
-	if err := usecase.refreshToken.Delete(ctx, refreshToken); err != nil {
+	userID, err := usecase.refreshToken.Get(ctx, refreshToken)
+
+	if err != nil {
 		if errors.Is(err, interfaces.ErrNotFound) {
+			usecase.logger.DebugContext(ctx, "logout of unknown refresh token")
+
 			return nil
 		}
 
 		return err
 	}
+
+	if err := usecase.refreshToken.Delete(ctx, refreshToken); err != nil && !errors.Is(err, interfaces.ErrNotFound) {
+		return err
+	}
+
+	usecase.logger.InfoContext(ctx, "user logged out", "user_id", userID)
 
 	return nil
 }

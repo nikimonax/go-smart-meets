@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
@@ -9,6 +10,8 @@ import (
 )
 
 type ListMeetingsUseCase struct {
+	logger *slog.Logger
+
 	meetings interfaces.MeetingRepository
 }
 
@@ -22,11 +25,20 @@ func (usecase *ListMeetingsUseCase) Execute(
 		return nil, err
 	}
 
+	usecase.logger.DebugContext(ctx, "meetings listed",
+		"user_id", data.UserID,
+		"count", len(infos),
+	)
+
 	return infos, nil
 }
 
 func NewListMeetingsUseCase(
+	logger *slog.Logger,
 	meetings interfaces.MeetingRepository,
 ) *ListMeetingsUseCase {
-	return &ListMeetingsUseCase{meetings: meetings}
+	return &ListMeetingsUseCase{
+		logger:   logger,
+		meetings: meetings,
+	}
 }
