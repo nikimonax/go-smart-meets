@@ -63,6 +63,16 @@ type GetMeetingStatus struct {
 	MeetingID domain.MeetingID
 }
 
+type ChatMeeting struct {
+	UserID    domain.UserID
+	MeetingID domain.MeetingID
+	Question  string
+}
+
+type ChatMeetingResult struct {
+	Answer string
+}
+
 type ListMeetings struct {
 	UserID domain.UserID
 }

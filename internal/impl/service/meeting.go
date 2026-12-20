@@ -30,6 +30,7 @@ type MeetingService struct {
 	list        *usecase.ListMeetingsUseCase
 	attachments *usecase.GetMeetingAttachmentUseCase
 	find        *usecase.FindMeetingAttachmentUseCase
+	chat        *usecase.ChatMeetingUseCase
 }
 
 // UploadAudio implements [meetingv1.MeetingServiceServer].
@@ -291,6 +292,38 @@ func (service *MeetingService) ListMeetings(
 	}.Build(), nil
 }
 
+// Chat implements [meetingv1.MeetingServiceServer].
+func (service *MeetingService) Chat(
+	ctx context.Context,
+	req *meetingv1.ChatRequest,
+) (*meetingv1.ChatResponse, error) {
+	meetingID, err := uuid.Parse(req.GetMeetingId())
+
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid meeting id")
+	}
+
+	userID, err := UserIDFromContext(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := service.chat.Execute(ctx, dto.ChatMeeting{
+		UserID:    userID,
+		MeetingID: meetingID,
+		Question:  req.GetQuestion(),
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return meetingv1.ChatResponse_builder{
+		Answer: result.Answer,
+	}.Build(), nil
+}
+
 func (service *MeetingService) AttachTo(registrar grpc.ServiceRegistrar) {
 	meetingv1.RegisterMeetingServiceServer(registrar, service)
 }
@@ -303,6 +336,7 @@ func NewMeetingService(
 	list *usecase.ListMeetingsUseCase,
 	attachments *usecase.GetMeetingAttachmentUseCase,
 	find *usecase.FindMeetingAttachmentUseCase,
+	chat *usecase.ChatMeetingUseCase,
 ) *MeetingService {
 	return &MeetingService{
 		upload:      upload,
@@ -310,6 +344,7 @@ func NewMeetingService(
 		list:        list,
 		attachments: attachments,
 		find:        find,
+		chat:        chat,
 	}
 }
 
@@ -551,6 +586,23 @@ func (client *MeetingClient) List(
 	}
 
 	return infos, nil
+}
+
+func (client *MeetingClient) Chat(
+	ctx context.Context,
+	meetingID domain.MeetingID,
+	question string,
+) (string, error) {
+	resp, err := client.service.Chat(ctx, meetingv1.ChatRequest_builder{
+		MeetingId: meetingID.String(),
+		Question:  question,
+	}.Build())
+
+	if err != nil {
+		return "", err
+	}
+
+	return resp.GetAnswer(), nil
 }
 
 func NewMeetingClient(cc grpc.ClientConnInterface) *MeetingClient {

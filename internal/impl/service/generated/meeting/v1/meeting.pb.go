@@ -1307,6 +1307,134 @@ func (b0 ListMeetingsResponse_builder) Build() *ListMeetingsResponse {
 	return m0
 }
 
+type ChatRequest struct {
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_MeetingId string                 `protobuf:"bytes,1,opt,name=meeting_id,json=meetingId,proto3"`
+	xxx_hidden_Question  string                 `protobuf:"bytes,2,opt,name=question,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ChatRequest) Reset() {
+	*x = ChatRequest{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatRequest) ProtoMessage() {}
+
+func (x *ChatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ChatRequest) GetMeetingId() string {
+	if x != nil {
+		return x.xxx_hidden_MeetingId
+	}
+	return ""
+}
+
+func (x *ChatRequest) GetQuestion() string {
+	if x != nil {
+		return x.xxx_hidden_Question
+	}
+	return ""
+}
+
+func (x *ChatRequest) SetMeetingId(v string) {
+	x.xxx_hidden_MeetingId = v
+}
+
+func (x *ChatRequest) SetQuestion(v string) {
+	x.xxx_hidden_Question = v
+}
+
+type ChatRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	MeetingId string
+	Question  string
+}
+
+func (b0 ChatRequest_builder) Build() *ChatRequest {
+	m0 := &ChatRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_MeetingId = b.MeetingId
+	x.xxx_hidden_Question = b.Question
+	return m0
+}
+
+type ChatResponse struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Answer string                 `protobuf:"bytes,1,opt,name=answer,proto3"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ChatResponse) Reset() {
+	*x = ChatResponse{}
+	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatResponse) ProtoMessage() {}
+
+func (x *ChatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_meeting_v1_meeting_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ChatResponse) GetAnswer() string {
+	if x != nil {
+		return x.xxx_hidden_Answer
+	}
+	return ""
+}
+
+func (x *ChatResponse) SetAnswer(v string) {
+	x.xxx_hidden_Answer = v
+}
+
+type ChatResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Answer string
+}
+
+func (b0 ChatResponse_builder) Build() *ChatResponse {
+	m0 := &ChatResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Answer = b.Answer
+	return m0
+}
+
 var File_meeting_v1_meeting_proto protoreflect.FileDescriptor
 
 const file_meeting_v1_meeting_proto_rawDesc = "" +
@@ -1370,18 +1498,25 @@ const file_meeting_v1_meeting_proto_rawDesc = "" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x15\n" +
 	"\x13ListMeetingsRequest\"K\n" +
 	"\x14ListMeetingsResponse\x123\n" +
-	"\bmeetings\x18\x01 \x03(\v2\x17.meeting.v1.MeetingInfoR\bmeetings2\xf1\x03\n" +
+	"\bmeetings\x18\x01 \x03(\v2\x17.meeting.v1.MeetingInfoR\bmeetings\"H\n" +
+	"\vChatRequest\x12\x1d\n" +
+	"\n" +
+	"meeting_id\x18\x01 \x01(\tR\tmeetingId\x12\x1a\n" +
+	"\bquestion\x18\x02 \x01(\tR\bquestion\"&\n" +
+	"\fChatResponse\x12\x16\n" +
+	"\x06answer\x18\x01 \x01(\tR\x06answer2\xac\x04\n" +
 	"\x0eMeetingService\x12P\n" +
 	"\vUploadAudio\x12\x1e.meeting.v1.UploadAudioRequest\x1a\x1f.meeting.v1.UploadAudioResponse(\x01\x12]\n" +
 	"\x10GetMeetingStatus\x12#.meeting.v1.GetMeetingStatusRequest\x1a$.meeting.v1.GetMeetingStatusResponse\x12k\n" +
 	"\x14GetMeetingAttachment\x12'.meeting.v1.GetMeetingAttachmentRequest\x1a(.meeting.v1.GetMeetingAttachmentResponse0\x01\x12Q\n" +
 	"\fListMeetings\x12\x1f.meeting.v1.ListMeetingsRequest\x1a .meeting.v1.ListMeetingsResponse\x12n\n" +
-	"\x15FindMeetingAttachment\x12(.meeting.v1.FindMeetingAttachmentRequest\x1a).meeting.v1.FindMeetingAttachmentResponse0\x01B\xc1\x01\n" +
+	"\x15FindMeetingAttachment\x12(.meeting.v1.FindMeetingAttachmentRequest\x1a).meeting.v1.FindMeetingAttachmentResponse0\x01\x129\n" +
+	"\x04Chat\x12\x17.meeting.v1.ChatRequest\x1a\x18.meeting.v1.ChatResponseB\xc1\x01\n" +
 	"\x0ecom.meeting.v1B\fMeetingProtoP\x01ZXgithub.com/nikimonax/go-smart-meets/internal/impl/service/generated/meeting/v1;meetingv1\xa2\x02\x03MXX\xaa\x02\n" +
 	"Meeting.V1\xca\x02\n" +
 	"Meeting\\V1\xe2\x02\x16Meeting\\V1\\GPBMetadata\xea\x02\vMeeting::V1b\x06proto3"
 
-var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_meeting_v1_meeting_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_meeting_v1_meeting_proto_goTypes = []any{
 	(*FileMetadata)(nil),                  // 0: meeting.v1.FileMetadata
 	(*UploadAudioRequest)(nil),            // 1: meeting.v1.UploadAudioRequest
@@ -1397,27 +1532,31 @@ var file_meeting_v1_meeting_proto_goTypes = []any{
 	(*MeetingInfo)(nil),                   // 11: meeting.v1.MeetingInfo
 	(*ListMeetingsRequest)(nil),           // 12: meeting.v1.ListMeetingsRequest
 	(*ListMeetingsResponse)(nil),          // 13: meeting.v1.ListMeetingsResponse
-	(*timestamppb.Timestamp)(nil),         // 14: google.protobuf.Timestamp
+	(*ChatRequest)(nil),                   // 14: meeting.v1.ChatRequest
+	(*ChatResponse)(nil),                  // 15: meeting.v1.ChatResponse
+	(*timestamppb.Timestamp)(nil),         // 16: google.protobuf.Timestamp
 }
 var file_meeting_v1_meeting_proto_depIdxs = []int32{
 	0,  // 0: meeting.v1.UploadAudioRequest.metadata:type_name -> meeting.v1.FileMetadata
 	0,  // 1: meeting.v1.GetMeetingAttachmentResponse.metadata:type_name -> meeting.v1.FileMetadata
 	8,  // 2: meeting.v1.Match.spans:type_name -> meeting.v1.Span
 	9,  // 3: meeting.v1.FindMeetingAttachmentResponse.match:type_name -> meeting.v1.Match
-	14, // 4: meeting.v1.MeetingInfo.created_at:type_name -> google.protobuf.Timestamp
+	16, // 4: meeting.v1.MeetingInfo.created_at:type_name -> google.protobuf.Timestamp
 	11, // 5: meeting.v1.ListMeetingsResponse.meetings:type_name -> meeting.v1.MeetingInfo
 	1,  // 6: meeting.v1.MeetingService.UploadAudio:input_type -> meeting.v1.UploadAudioRequest
 	3,  // 7: meeting.v1.MeetingService.GetMeetingStatus:input_type -> meeting.v1.GetMeetingStatusRequest
 	5,  // 8: meeting.v1.MeetingService.GetMeetingAttachment:input_type -> meeting.v1.GetMeetingAttachmentRequest
 	12, // 9: meeting.v1.MeetingService.ListMeetings:input_type -> meeting.v1.ListMeetingsRequest
 	7,  // 10: meeting.v1.MeetingService.FindMeetingAttachment:input_type -> meeting.v1.FindMeetingAttachmentRequest
-	2,  // 11: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
-	4,  // 12: meeting.v1.MeetingService.GetMeetingStatus:output_type -> meeting.v1.GetMeetingStatusResponse
-	6,  // 13: meeting.v1.MeetingService.GetMeetingAttachment:output_type -> meeting.v1.GetMeetingAttachmentResponse
-	13, // 14: meeting.v1.MeetingService.ListMeetings:output_type -> meeting.v1.ListMeetingsResponse
-	10, // 15: meeting.v1.MeetingService.FindMeetingAttachment:output_type -> meeting.v1.FindMeetingAttachmentResponse
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
+	14, // 11: meeting.v1.MeetingService.Chat:input_type -> meeting.v1.ChatRequest
+	2,  // 12: meeting.v1.MeetingService.UploadAudio:output_type -> meeting.v1.UploadAudioResponse
+	4,  // 13: meeting.v1.MeetingService.GetMeetingStatus:output_type -> meeting.v1.GetMeetingStatusResponse
+	6,  // 14: meeting.v1.MeetingService.GetMeetingAttachment:output_type -> meeting.v1.GetMeetingAttachmentResponse
+	13, // 15: meeting.v1.MeetingService.ListMeetings:output_type -> meeting.v1.ListMeetingsResponse
+	10, // 16: meeting.v1.MeetingService.FindMeetingAttachment:output_type -> meeting.v1.FindMeetingAttachmentResponse
+	15, // 17: meeting.v1.MeetingService.Chat:output_type -> meeting.v1.ChatResponse
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name
@@ -1443,7 +1582,7 @@ func file_meeting_v1_meeting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meeting_v1_meeting_proto_rawDesc), len(file_meeting_v1_meeting_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

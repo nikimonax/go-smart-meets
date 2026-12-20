@@ -23,6 +23,14 @@ type SummaryClient interface {
 	Summary(ctx context.Context, text io.Reader) (io.ReadCloser, error)
 }
 
+type MeetingAgentClient interface {
+	Chat(
+		ctx context.Context,
+		meetingID domain.MeetingID,
+		question string,
+	) (string, error)
+}
+
 type SearchStrategy interface {
 	Find(
 		ctx context.Context,

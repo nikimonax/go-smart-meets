@@ -30,6 +30,7 @@ s3:
 
 llm:
   base_url: http://localhost:9004/v1
+  # api_key: ...
   model: Qwen/Qwen3.5-9B
 
 auth:

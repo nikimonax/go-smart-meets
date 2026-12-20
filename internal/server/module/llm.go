@@ -1,11 +1,14 @@
 package module
 
 import (
+	"context"
+
 	"github.com/openai/openai-go/v4"
 	"github.com/openai/openai-go/v4/option"
 	"go.uber.org/fx"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
+	"github.com/nikimonax/go-smart-meets/internal/impl/agent"
 	"github.com/nikimonax/go-smart-meets/internal/impl/summary"
 	"github.com/nikimonax/go-smart-meets/internal/server/config"
 )
@@ -13,7 +16,10 @@ import (
 func LLMModule() fx.Option {
 	return fx.Module(
 		"llm",
-		fx.Provide(provideSummaryClient),
+		fx.Provide(
+			provideSummaryClient,
+			provideMeetingAgent,
+		),
 	)
 }
 
@@ -32,4 +38,25 @@ func provideSummaryClient(cfg *config.Config) (interfaces.SummaryClient, error) 
 	}
 
 	return client, nil
+}
+
+func provideMeetingAgent(
+	meetings interfaces.MeetingRepository,
+	objects interfaces.ObjectStorage,
+	search interfaces.SearchStrategy,
+	cfg *config.Config,
+) (interfaces.MeetingAgentClient, error) {
+	return agent.NewMeetingAgent(
+		context.Background(),
+		agent.Deps{
+			Meetings: meetings,
+			Objects:  objects,
+			Search:   search,
+		},
+		&agent.MeetingAgentConfig{
+			BaseURL: cfg.LLM.BaseURL,
+			APIKey:  cfg.LLM.APIKey,
+			Model:   cfg.LLM.Model,
+		},
+	)
 }

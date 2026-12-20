@@ -68,6 +68,31 @@ type MeetingAttachments struct {
 	Summary       *ObjectMetadata
 }
 
+func (attachments *MeetingAttachments) Get(kind AttachmentKind) (ObjectMetadata, bool) {
+	switch kind {
+	case AttachmentKindAudio:
+		if attachments.Audio == nil {
+			return ObjectMetadata{}, false
+		}
+
+		return *attachments.Audio, true
+	case AttachmentKindTranscription:
+		if attachments.Transcription == nil {
+			return ObjectMetadata{}, false
+		}
+
+		return *attachments.Transcription, true
+	case AttachmentKindSummary:
+		if attachments.Summary == nil {
+			return ObjectMetadata{}, false
+		}
+
+		return *attachments.Summary, true
+	default:
+		return ObjectMetadata{}, false
+	}
+}
+
 func (attachments *MeetingAttachments) Iter() iter.Seq2[AttachmentKind, ObjectMetadata] {
 	return func(yield func(AttachmentKind, ObjectMetadata) bool) {
 		if attachments.Audio != nil &&

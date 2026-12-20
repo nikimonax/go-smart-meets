@@ -119,7 +119,8 @@ type WhisperConfig struct {
 type LLMConfig struct {
 	HTTPClientConfig `koanf:",squash"`
 
-	Model string `koanf:"model"`
+	APIKey string `koanf:"api_key"`
+	Model  string `koanf:"model"   validate:"required"`
 }
 
 type CacheConfig struct {

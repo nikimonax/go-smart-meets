@@ -24,6 +24,7 @@ const (
 	MeetingService_GetMeetingAttachment_FullMethodName  = "/meeting.v1.MeetingService/GetMeetingAttachment"
 	MeetingService_ListMeetings_FullMethodName          = "/meeting.v1.MeetingService/ListMeetings"
 	MeetingService_FindMeetingAttachment_FullMethodName = "/meeting.v1.MeetingService/FindMeetingAttachment"
+	MeetingService_Chat_FullMethodName                  = "/meeting.v1.MeetingService/Chat"
 )
 
 // MeetingServiceClient is the client API for MeetingService service.
@@ -35,6 +36,7 @@ type MeetingServiceClient interface {
 	GetMeetingAttachment(ctx context.Context, in *GetMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetMeetingAttachmentResponse], error)
 	ListMeetings(ctx context.Context, in *ListMeetingsRequest, opts ...grpc.CallOption) (*ListMeetingsResponse, error)
 	FindMeetingAttachment(ctx context.Context, in *FindMeetingAttachmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[FindMeetingAttachmentResponse], error)
+	Chat(ctx context.Context, in *ChatRequest, opts ...grpc.CallOption) (*ChatResponse, error)
 }
 
 type meetingServiceClient struct {
@@ -116,6 +118,16 @@ func (c *meetingServiceClient) FindMeetingAttachment(ctx context.Context, in *Fi
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type MeetingService_FindMeetingAttachmentClient = grpc.ServerStreamingClient[FindMeetingAttachmentResponse]
 
+func (c *meetingServiceClient) Chat(ctx context.Context, in *ChatRequest, opts ...grpc.CallOption) (*ChatResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChatResponse)
+	err := c.cc.Invoke(ctx, MeetingService_Chat_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MeetingServiceServer is the server API for MeetingService service.
 // All implementations must embed UnimplementedMeetingServiceServer
 // for forward compatibility.
@@ -125,6 +137,7 @@ type MeetingServiceServer interface {
 	GetMeetingAttachment(*GetMeetingAttachmentRequest, grpc.ServerStreamingServer[GetMeetingAttachmentResponse]) error
 	ListMeetings(context.Context, *ListMeetingsRequest) (*ListMeetingsResponse, error)
 	FindMeetingAttachment(*FindMeetingAttachmentRequest, grpc.ServerStreamingServer[FindMeetingAttachmentResponse]) error
+	Chat(context.Context, *ChatRequest) (*ChatResponse, error)
 	mustEmbedUnimplementedMeetingServiceServer()
 }
 
@@ -149,6 +162,9 @@ func (UnimplementedMeetingServiceServer) ListMeetings(context.Context, *ListMeet
 }
 func (UnimplementedMeetingServiceServer) FindMeetingAttachment(*FindMeetingAttachmentRequest, grpc.ServerStreamingServer[FindMeetingAttachmentResponse]) error {
 	return status.Error(codes.Unimplemented, "method FindMeetingAttachment not implemented")
+}
+func (UnimplementedMeetingServiceServer) Chat(context.Context, *ChatRequest) (*ChatResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Chat not implemented")
 }
 func (UnimplementedMeetingServiceServer) mustEmbedUnimplementedMeetingServiceServer() {}
 func (UnimplementedMeetingServiceServer) testEmbeddedByValue()                        {}
@@ -236,6 +252,24 @@ func _MeetingService_FindMeetingAttachment_Handler(srv interface{}, stream grpc.
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type MeetingService_FindMeetingAttachmentServer = grpc.ServerStreamingServer[FindMeetingAttachmentResponse]
 
+func _MeetingService_Chat_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChatRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeetingServiceServer).Chat(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeetingService_Chat_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeetingServiceServer).Chat(ctx, req.(*ChatRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MeetingService_ServiceDesc is the grpc.ServiceDesc for MeetingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -250,6 +284,10 @@ var MeetingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMeetings",
 			Handler:    _MeetingService_ListMeetings_Handler,
+		},
+		{
+			MethodName: "Chat",
+			Handler:    _MeetingService_Chat_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -80,10 +80,20 @@ message ListMeetingsResponse {
   repeated MeetingInfo meetings = 1;
 }
 
+message ChatRequest {
+  string meeting_id = 1;
+  string question = 2;
+}
+
+message ChatResponse {
+  string answer = 1;
+}
+
 service MeetingService {
   rpc UploadAudio(stream UploadAudioRequest) returns (UploadAudioResponse);
   rpc GetMeetingStatus(GetMeetingStatusRequest) returns (GetMeetingStatusResponse);
   rpc GetMeetingAttachment(GetMeetingAttachmentRequest) returns (stream GetMeetingAttachmentResponse);
   rpc ListMeetings(ListMeetingsRequest) returns (ListMeetingsResponse);
   rpc FindMeetingAttachment(FindMeetingAttachmentRequest) returns (stream FindMeetingAttachmentResponse);
+  rpc Chat(ChatRequest) returns (ChatResponse);
 }
