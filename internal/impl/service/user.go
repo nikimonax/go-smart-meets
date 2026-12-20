@@ -35,7 +35,7 @@ func (service *UserService) Register(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return userv1.RegisterResponse_builder{
@@ -54,7 +54,7 @@ func (service *UserService) Login(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return userv1.LoginResponse_builder{
@@ -71,11 +71,7 @@ func (service *UserService) Refresh(
 	res, err := service.refresh.Execute(ctx, req.GetRefreshToken())
 
 	if err != nil {
-		if errors.Is(err, usecase.ErrInvalidRefreshToken) {
-			return nil, status.Error(codes.Unauthenticated, "invalid refresh token")
-		}
-
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return userv1.RefreshResponse_builder{
@@ -94,7 +90,7 @@ func (service *UserService) Logout(
 			return nil, status.Error(codes.InvalidArgument, "missing refresh token")
 		}
 
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return userv1.LogoutResponse_builder{}.Build(), nil

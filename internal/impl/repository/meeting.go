@@ -47,7 +47,7 @@ func (repo *PgxMeetingRepository) Get(
 	data, err := repo.queries.SelectMeeting(ctx, id)
 
 	if err != nil {
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	meeting := domain.Meeting{

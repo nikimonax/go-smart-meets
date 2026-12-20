@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
@@ -21,7 +22,7 @@ func (usecase *RegisterUserUseCase) Execute(
 	data dto.RegisterUser,
 ) (dto.RegisterUserResult, error) {
 	if err := usecase.password.CheckStrength(data.Password); err != nil {
-		return dto.RegisterUserResult{}, err
+		return dto.RegisterUserResult{}, fmt.Errorf("%w: %w", ErrWeakPassword, err)
 	}
 
 	hash, err := usecase.password.CalculateHash(data.Password)
@@ -32,7 +33,6 @@ func (usecase *RegisterUserUseCase) Execute(
 
 	user := domain.NewUser(data.Username, hash)
 
-	// TODO: handle somehow user already registered
 	if err := usecase.users.Add(ctx, user); err != nil {
 		return dto.RegisterUserResult{}, err
 	}

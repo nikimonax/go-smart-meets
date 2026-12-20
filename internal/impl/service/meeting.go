@@ -58,7 +58,7 @@ func (service *MeetingService) UploadAudio(
 	userID, err := UserIDFromContext(stream.Context())
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	checksum, err := checksumSHA256FromMetadata(metadata)
@@ -75,7 +75,7 @@ func (service *MeetingService) UploadAudio(
 	})
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	return stream.SendAndClose(meetingv1.UploadAudioResponse_builder{
@@ -107,7 +107,7 @@ func (service *MeetingService) GetMeetingAttachment(
 	userID, err := UserIDFromContext(stream.Context())
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	result, err := service.attachments.Execute(stream.Context(), dto.GetMeetingAttachment{
@@ -117,7 +117,7 @@ func (service *MeetingService) GetMeetingAttachment(
 	})
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	defer func() { _ = result.ContentStream.Close() }()
@@ -184,7 +184,7 @@ func (service *MeetingService) FindMeetingAttachment(
 	userID, err := UserIDFromContext(stream.Context())
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	matches, err := service.find.Execute(stream.Context(), dto.FindMeetingAttachment{
@@ -195,7 +195,7 @@ func (service *MeetingService) FindMeetingAttachment(
 	})
 
 	if err != nil {
-		return err
+		return mapUseCaseError(err)
 	}
 
 	for _, match := range matches {
@@ -237,7 +237,7 @@ func (service *MeetingService) GetMeetingStatus(
 	userID, err := UserIDFromContext(ctx)
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	stats, err := service.status.Execute(ctx, dto.GetMeetingStatus{
@@ -246,7 +246,7 @@ func (service *MeetingService) GetMeetingStatus(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return meetingv1.GetMeetingStatusResponse_builder{
@@ -265,7 +265,7 @@ func (service *MeetingService) ListMeetings(
 	userID, err := UserIDFromContext(ctx)
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	infos, err := service.list.Execute(ctx, dto.ListMeetings{
@@ -273,7 +273,7 @@ func (service *MeetingService) ListMeetings(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	meetings := make([]*meetingv1.MeetingInfo, 0, len(infos))
@@ -306,7 +306,7 @@ func (service *MeetingService) Chat(
 	userID, err := UserIDFromContext(ctx)
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	result, err := service.chat.Execute(ctx, dto.ChatMeeting{
@@ -316,7 +316,7 @@ func (service *MeetingService) Chat(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapUseCaseError(err)
 	}
 
 	return meetingv1.ChatResponse_builder{

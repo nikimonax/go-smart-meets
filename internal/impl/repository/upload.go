@@ -36,7 +36,7 @@ func (repo *PgxUploadRepository) Get(
 	data, err := repo.queries.SelectUpload(ctx, id)
 
 	if err != nil {
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	return &domain.ObjectUpload{

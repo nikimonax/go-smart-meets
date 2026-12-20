@@ -20,7 +20,7 @@ func (usecase *FindMeetingAttachmentUseCase) Execute(
 	data dto.FindMeetingAttachment,
 ) ([]dto.Match, error) {
 	if data.Query == "" {
-		return nil, fmt.Errorf("query is empty")
+		return nil, ErrEmptyQuery
 	}
 
 	switch data.Kind {
@@ -45,7 +45,7 @@ func (usecase *FindMeetingAttachmentUseCase) Execute(
 	}
 
 	if metadata == nil {
-		return nil, fmt.Errorf("meeting has no %s attachment", data.Kind)
+		return nil, fmt.Errorf("%w: %s", ErrNoAttachment, data.Kind)
 	}
 
 	downloadResult, err := usecase.objects.Download(ctx, &dto.ObjectDownloadParams{

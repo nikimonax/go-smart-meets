@@ -44,6 +44,7 @@ type ObjectStorage interface {
 		ctx context.Context,
 		params *dto.ObjectUploadParams,
 	) (*dto.ObjectUploadResult, error)
+	// Download returns [ErrNotFound] if the object does not exist.
 	Download(
 		ctx context.Context,
 		params *dto.ObjectDownloadParams,
@@ -73,6 +74,7 @@ type RefreshTokenStore interface {
 }
 
 type UserRepository interface {
+	// Add returns [ErrAlreadyExists] if the username is already taken.
 	Add(ctx context.Context, user *domain.User) error
 	// Get returns [ErrNotFound] if the user does not exist.
 	Get(ctx context.Context, id domain.UserID) (*domain.User, error)
@@ -82,6 +84,7 @@ type UserRepository interface {
 
 type UploadRepository interface {
 	Add(ctx context.Context, upload *domain.ObjectUpload) error
+	// Get returns [ErrNotFound] if the upload does not exist.
 	Get(ctx context.Context, id domain.UploadID) (*domain.ObjectUpload, error)
 	Save(ctx context.Context, upload *domain.ObjectUpload) error
 	// ListPendingBefore returns uploads still in the pending state,
@@ -93,6 +96,7 @@ type UploadRepository interface {
 
 type MeetingRepository interface {
 	Add(ctx context.Context, meeting *domain.Meeting) error
+	// Get returns [ErrNotFound] if the meeting does not exist.
 	Get(ctx context.Context, id domain.MeetingID) (*domain.Meeting, error)
 	List(ctx context.Context, userID domain.UserID) ([]*domain.MeetingInfo, error)
 	Save(ctx context.Context, meeting *domain.Meeting) error
