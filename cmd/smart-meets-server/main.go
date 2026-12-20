@@ -13,7 +13,7 @@ import (
 )
 
 var options struct {
-	Config string `short:"c" env:"SMART_MEETS_CONFIG" default:"config.yaml" type:"existingfile" help:"config file path"`
+	Config string `short:"c" env:"SMART_MEETS_CONFIG" default:"server.config.yaml" type:"existingfile" help:"config file path"`
 
 	Version kong.VersionFlag `help:"show version and exit"`
 }

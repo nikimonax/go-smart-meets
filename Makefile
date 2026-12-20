@@ -40,6 +40,9 @@ release: LDFLAGS += -s -w
 .env: .env.example
 	cp $< $@
 
+server.config.yaml: server.config.example.yaml
+	cp $< $@
+
 # ========== Command ========== #
 
 .PHONY: lint
@@ -113,6 +116,7 @@ $(BIN_DIR)/smart-meets-client: $(BIN_DIR)/%: cmd/% .FORCE
 	CGO_ENABLED=0 go build  -trimpath -ldflags="$(LDFLAGS)" -o $@ ./$<
 
 .PHONY: run-server
+run-server: server.config.yaml
 run-server run-client: run-%: $(BIN_DIR)/smart-meets-%
 	./$< $(EXTRA_ARGS)
 
