@@ -33,6 +33,9 @@ s3:
   bucket: go-smart-meets
   use_path_style: true
 
+whisper:
+  base_url: http://localhost:9003
+
 llm:
   base_url: http://localhost:9004/v1
   # api_key: ...
