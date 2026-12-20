@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # ========== make lint + make fmt ========== #
+  lint:
+    name: Lint & format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v2
+
+      - name: make lint
+        run: make lint
+
+      - name: make fmt
+        run: make fmt
+
+      - name: Check nothing reformatted
+        run: |
+          git diff --exit-code && \
+          echo "Formatting is up to date"
+
+  # ========== make gen generate + make mocks ========== #
+  generate:
+    name: Generated code is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v2
+
+      - name: make gen && make mocks
+        run: |
+          make gen
+          make mocks
+
+      - name: Check generated code is committed
+        run: |
+          git diff --exit-code && \
+          echo "Generated code is up to date" || {
+            git status --short
+            echo "::error::Generated code differs from the committed one. Run 'make gen && make mocks' locally and commit the result."
+            exit 1
+          }
+
+  # ========== make cover (make test + покрытие) ========== #
+  test:
+    name: Test & coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v2
+
+      - name: make cover
+        run: make cover
+
+      - name: Coverage summary
+        run: |
+          {
+            echo '### Coverage'
+            echo '```'
+            go tool cover -func=out/coverage.out | tail -1
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
