@@ -37,7 +37,13 @@ func newUserDeps() *userDeps {
 func (deps *userDeps) service() *UserService {
 	return NewUserService(
 		usecase.NewRegisterUserUseCase(testLogger(), deps.password, deps.users),
-		usecase.NewLoginUserUseCase(testLogger(), deps.password, deps.users, deps.tokens, deps.store),
+		usecase.NewLoginUserUseCase(
+			testLogger(),
+			deps.password,
+			deps.users,
+			deps.tokens,
+			deps.store,
+		),
 		usecase.NewRefreshUserUseCase(testLogger(), deps.tokens, deps.store),
 		usecase.NewLogoutUserUseCase(testLogger(), deps.store),
 	)

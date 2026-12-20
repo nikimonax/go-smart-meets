@@ -402,7 +402,7 @@ func TestUploadSuccess(t *testing.T) {
 			ContentStream: strings.NewReader(testAudio),
 			ContentType:   "audio/wav",
 		},
-		func(tr interfaces.Transactional, metadata domain.ObjectMetadata) error {
+		func(_ interfaces.Transactional, metadata domain.ObjectMetadata) error {
 			attached = metadata
 			attachTx = uow.runs
 
@@ -476,7 +476,7 @@ func TestUploadChecksumMismatch(t *testing.T) {
 
 	log := &eventLog{}
 	storage := newFakeObjectStorage(log)
-	uploader, uow := newTestUploader(log, 1<<20, storage)
+	uploader, _ := newTestUploader(log, 1<<20, storage)
 
 	wrong := "deadbeef"
 
@@ -501,6 +501,8 @@ func TestUploadChecksumMismatch(t *testing.T) {
 	// the declared checksum comparison is case-insensitive
 	log = &eventLog{}
 	storage = newFakeObjectStorage(log)
+
+	var uow *fakeUnitOfWork
 	uploader, uow = newTestUploader(log, 1<<20, storage)
 
 	expected := strings.ToUpper(sha256Hex(testAudio))

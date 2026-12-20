@@ -636,125 +636,134 @@ func TestOrphanCleanupUseCase(t *testing.T) {
 	})
 }
 
+func newCreateMeetingUsecase() (*CreateMeetingUseCase, *fakeUow, *fakeObjects) {
+	uow := newFakeUow()
+	objects := newFakeObjects()
+
+	usecase := NewCreateMeetingUseCase(
+		testLogger(),
+		uow,
+		objects,
+		detectorForTest(),
+		helper.UploaderConfig{MaxSize: 1 << 20},
+	)
+
+	return usecase, uow, objects
+}
+
 func TestCreateMeetingUseCase(t *testing.T) {
 	t.Parallel()
 
-	newUsecase := func() (*CreateMeetingUseCase, *fakeUow, *fakeObjects) {
-		uow := newFakeUow()
-		objects := newFakeObjects()
+	t.Run("success creates a meeting and submits processing", testCreateMeetingSuccess)
+	t.Run("not audio content is rejected", testCreateMeetingNotAudio)
+	t.Run(
+		"background submission failure rolls the creation back",
+		testCreateMeetingSubmissionFailure,
+	)
+}
 
-		usecase := NewCreateMeetingUseCase(
-			testLogger(),
-			uow,
-			objects,
-			detectorForTest(),
-			helper.UploaderConfig{MaxSize: 1 << 20},
-		)
-
-		return usecase, uow, objects
-	}
+func testCreateMeetingSuccess(t *testing.T) {
+	t.Parallel()
 
 	const wav = "RIFF\x24\x00\x00\x00WAVEfake payload"
 
-	t.Run("success creates a meeting and submits processing", func(t *testing.T) {
-		t.Parallel()
+	user := domain.NewUserID()
+	usecase, uow, objects := newCreateMeetingUsecase()
 
-		user := domain.NewUserID()
-		usecase, uow, objects := newUsecase()
-
-		result, err := usecase.Execute(t.Context(), dto.CreateMeeting{
-			UserID:             user,
-			AudioContentStream: strings.NewReader(wav),
-			AudioContentType:   "audio/wav",
-		})
-
-		if err != nil {
-			t.Fatalf("Execute: %v", err)
-		}
-
-		meeting, ok := uow.meetings.byID[result.MeetingID]
-
-		if !ok {
-			t.Fatal("the meeting was not created")
-		}
-
-		if meeting.CreatedBy != user {
-			t.Errorf("created by = %v, want %v", meeting.CreatedBy, user)
-		}
-
-		if meeting.Attachments.Audio == nil || meeting.Attachments.Audio.Key == "" {
-			t.Fatal("audio metadata is not attached")
-		}
-
-		if _, uploaded := objects.objects[meeting.Attachments.Audio.Key]; !uploaded {
-			t.Error("the audio object is not in storage")
-		}
-
-		if len(uow.background.submitted) != 1 ||
-			uow.background.submitted[0] != meeting.ID {
-			t.Errorf("submitted = %v, want [%v]", uow.background.submitted, meeting.ID)
-		}
-
-		// the upload row must be completed at the end of the flow
-		var completed int
-
-		for _, upload := range uow.uploads.byID {
-			if upload.Status == domain.UploadCompleted {
-				completed++
-			}
-		}
-
-		if completed != 1 {
-			t.Errorf("completed uploads = %d, want 1", completed)
-		}
+	result, err := usecase.Execute(t.Context(), dto.CreateMeeting{
+		UserID:             user,
+		AudioContentStream: strings.NewReader(wav),
+		AudioContentType:   "audio/wav",
 	})
 
-	t.Run("not audio content is rejected", func(t *testing.T) {
-		t.Parallel()
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
 
-		usecase, uow, _ := newUsecase()
+	meeting, ok := uow.meetings.byID[result.MeetingID]
 
-		_, err := usecase.Execute(t.Context(), dto.CreateMeeting{
-			UserID:             domain.NewUserID(),
-			AudioContentStream: strings.NewReader("this is not audio at all"),
-			AudioContentType:   "audio/mpeg",
-		})
+	if !ok {
+		t.Fatal("the meeting was not created")
+	}
 
-		if !errors.Is(err, helper.ErrContentTypeMismatch) {
-			t.Fatalf("Execute: %v, want %v", err, helper.ErrContentTypeMismatch)
+	if meeting.CreatedBy != user {
+		t.Errorf("created by = %v, want %v", meeting.CreatedBy, user)
+	}
+
+	if meeting.Attachments.Audio == nil || meeting.Attachments.Audio.Key == "" {
+		t.Fatal("audio metadata is not attached")
+	}
+
+	if _, uploaded := objects.objects[meeting.Attachments.Audio.Key]; !uploaded {
+		t.Error("the audio object is not in storage")
+	}
+
+	if len(uow.background.submitted) != 1 ||
+		uow.background.submitted[0] != meeting.ID {
+		t.Errorf("submitted = %v, want [%v]", uow.background.submitted, meeting.ID)
+	}
+
+	// the upload row must be completed at the end of the flow
+	var completed int
+
+	for _, upload := range uow.uploads.byID {
+		if upload.Status == domain.UploadCompleted {
+			completed++
 		}
+	}
 
-		if len(uow.meetings.byID) != 0 {
-			t.Error("a meeting was created from invalid content")
-		}
+	if completed != 1 {
+		t.Errorf("completed uploads = %d, want 1", completed)
+	}
+}
+
+func testCreateMeetingNotAudio(t *testing.T) {
+	t.Parallel()
+
+	usecase, uow, _ := newCreateMeetingUsecase()
+
+	_, err := usecase.Execute(t.Context(), dto.CreateMeeting{
+		UserID:             domain.NewUserID(),
+		AudioContentStream: strings.NewReader("this is not audio at all"),
+		AudioContentType:   "audio/mpeg",
 	})
 
-	t.Run("background submission failure rolls the creation back", func(t *testing.T) {
-		t.Parallel()
+	if !errors.Is(err, helper.ErrContentTypeMismatch) {
+		t.Fatalf("Execute: %v, want %v", err, helper.ErrContentTypeMismatch)
+	}
 
-		usecase, uow, objects := newUsecase()
-		uow.background.err = errors.New("queue is down")
+	if len(uow.meetings.byID) != 0 {
+		t.Error("a meeting was created from invalid content")
+	}
+}
 
-		_, err := usecase.Execute(t.Context(), dto.CreateMeeting{
-			UserID:             domain.NewUserID(),
-			AudioContentStream: strings.NewReader(wav),
-			AudioContentType:   "audio/wav",
-		})
+func testCreateMeetingSubmissionFailure(t *testing.T) {
+	t.Parallel()
 
-		if err == nil {
-			t.Fatal("Execute: no error, want one")
-		}
+	const wav = "RIFF\x24\x00\x00\x00WAVEfake payload"
 
-		if len(uow.meetings.byID) != 0 {
-			t.Errorf("meetings = %d, want 0", len(uow.meetings.byID))
-		}
+	usecase, uow, objects := newCreateMeetingUsecase()
+	uow.background.err = errors.New("queue is down")
 
-		if len(objects.objects) != 1 {
-			// KNOWN SHARP EDGE: the object is uploaded before the final
-			// transaction, so a submission failure leaves an orphan
-			// object behind; the upload row stays pending and is
-			// cleaned up by OrphanCleanupUseCase.
-			t.Errorf("objects = %d, want 1 orphan", len(objects.objects))
-		}
+	_, err := usecase.Execute(t.Context(), dto.CreateMeeting{
+		UserID:             domain.NewUserID(),
+		AudioContentStream: strings.NewReader(wav),
+		AudioContentType:   "audio/wav",
 	})
+
+	if err == nil {
+		t.Fatal("Execute: no error, want one")
+	}
+
+	if len(uow.meetings.byID) != 0 {
+		t.Errorf("meetings = %d, want 0", len(uow.meetings.byID))
+	}
+
+	if len(objects.objects) != 1 {
+		// KNOWN SHARP EDGE: the object is uploaded before the final
+		// transaction, so a submission failure leaves an orphan
+		// object behind; the upload row stays pending and is
+		// cleaned up by OrphanCleanupUseCase.
+		t.Errorf("objects = %d, want 1 orphan", len(objects.objects))
+	}
 }

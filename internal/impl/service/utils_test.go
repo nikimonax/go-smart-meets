@@ -186,7 +186,7 @@ func TestUploadStreamWriter(t *testing.T) {
 
 		n, err := (&uploadStreamWriter{stream: failing}).Write([]byte("payload"))
 
-		assert.ErrorIs(t, err, io.ErrClosedPipe)
+		require.ErrorIs(t, err, io.ErrClosedPipe)
 		assert.Zero(t, n)
 	})
 }

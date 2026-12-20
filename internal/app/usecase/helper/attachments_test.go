@@ -33,7 +33,6 @@ func (client *fakeTranscriptionClient) Transcribe(
 }
 
 func newTestProcessor(
-	log *eventLog,
 	uow *fakeUnitOfWork,
 	storage *fakeObjectStorage,
 	config AttachmentProcessConfig,
@@ -91,7 +90,7 @@ func TestAttachmentProcessorSuccess(t *testing.T) {
 	uow.meetings.byID[meeting.ID] = meeting
 
 	client := &fakeTranscriptionClient{result: "transcript: "}
-	processor := newTestProcessor(log, uow, storage, transcribeConfigForTest(client))
+	processor := newTestProcessor(uow, storage, transcribeConfigForTest(client))
 
 	err := processor.Execute(t.Context(), meeting.ID)
 
@@ -135,7 +134,6 @@ func TestAttachmentProcessorNoSource(t *testing.T) {
 	uow.meetings.byID[meeting.ID] = meeting
 
 	processor := newTestProcessor(
-		log,
 		uow,
 		storage,
 		transcribeConfigForTest(&fakeTranscriptionClient{}),
@@ -176,7 +174,7 @@ func TestAttachmentProcessorTransformError(t *testing.T) {
 	transformErr := errors.New("asr unavailable")
 	client := &fakeTranscriptionClient{err: transformErr}
 
-	processor := newTestProcessor(log, uow, storage, transcribeConfigForTest(client))
+	processor := newTestProcessor(uow, storage, transcribeConfigForTest(client))
 
 	err := processor.Execute(t.Context(), meeting.ID)
 
@@ -210,7 +208,6 @@ func TestAttachmentProcessorDownloadError(t *testing.T) {
 	uow.meetings.byID[meeting.ID] = meeting
 
 	processor := newTestProcessor(
-		log,
 		uow,
 		storage,
 		transcribeConfigForTest(&fakeTranscriptionClient{}),
@@ -249,7 +246,7 @@ func TestAttachmentProcessorOnResult(t *testing.T) {
 		return result, nil
 	}
 
-	processor := newTestProcessor(log, uow, storage, config)
+	processor := newTestProcessor(uow, storage, config)
 
 	if err := processor.Execute(t.Context(), meeting.ID); err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -269,7 +266,6 @@ func TestAttachmentProcessorMeetingNotFound(t *testing.T) {
 	storage := newFakeObjectStorage(log)
 
 	processor := newTestProcessor(
-		log,
 		newTestUow(log),
 		storage,
 		transcribeConfigForTest(&fakeTranscriptionClient{}),

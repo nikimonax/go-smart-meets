@@ -67,7 +67,7 @@ func newMeetingDeps() *meetingDeps {
 
 			return "application/octet-stream", strings.NewReader(string(data)), err
 		},
-		MatchFunc: func(detected, declared string) bool { return true },
+		MatchFunc: func(_, _ string) bool { return true },
 	}
 
 	var addedUpload *domain.ObjectUpload
@@ -135,7 +135,12 @@ func (deps *meetingDeps) service() *MeetingService {
 		usecase.NewDeleteMeetingUseCase(testLogger(), deps.uow, deps.objects),
 		usecase.NewListMeetingsUseCase(testLogger(), deps.meetings),
 		usecase.NewGetMeetingAttachmentUseCase(testLogger(), deps.meetings, deps.objects),
-		usecase.NewFindMeetingAttachmentUseCase(testLogger(), deps.meetings, deps.objects, deps.search),
+		usecase.NewFindMeetingAttachmentUseCase(
+			testLogger(),
+			deps.meetings,
+			deps.objects,
+			deps.search,
+		),
 		usecase.NewChatMeetingUseCase(testLogger(), deps.meetings, deps.agent),
 	)
 }
@@ -172,30 +177,33 @@ func TestMeetingServiceGetMeetingStatus(t *testing.T) {
 	}
 
 	t.Run("maps the meeting status", func(t *testing.T) {
-		res, err := deps.service().GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
-			MeetingId: meeting.ID.String(),
-		}.Build())
+		res, err := deps.service().
+			GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
+				MeetingId: meeting.ID.String(),
+			}.Build())
 
 		require.NoError(t, err)
 		assert.Equal(t, user, seenUser)
 		assert.Equal(t, "failed", res.GetState())
-		assert.Equal(t, "", res.GetStep())
+		assert.Empty(t, res.GetStep())
 		assert.Equal(t, int32(3), res.GetAttempt())
 		assert.Equal(t, "whisper exploded", res.GetLastError())
 	})
 
 	t.Run("invalid meeting id is invalid argument", func(t *testing.T) {
-		_, err := deps.service().GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
-			MeetingId: "not-a-uuid",
-		}.Build())
+		_, err := deps.service().
+			GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
+				MeetingId: "not-a-uuid",
+			}.Build())
 
 		requireStatus(t, err, codes.InvalidArgument)
 	})
 
 	t.Run("alien meeting is not found", func(t *testing.T) {
-		_, err := deps.service().GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
-			MeetingId: domain.NewMeetingID().String(),
-		}.Build())
+		_, err := deps.service().
+			GetMeetingStatus(authCtx(user), meetingv1.GetMeetingStatusRequest_builder{
+				MeetingId: domain.NewMeetingID().String(),
+			}.Build())
 
 		requireStatus(t, err, codes.NotFound)
 	})
@@ -269,9 +277,10 @@ func TestMeetingServiceRetryMeeting(t *testing.T) {
 	})
 
 	t.Run("invalid meeting id is invalid argument", func(t *testing.T) {
-		_, err := newMeetingDeps().service().RetryMeeting(authCtx(user), meetingv1.RetryMeetingRequest_builder{
-			MeetingId: "not-a-uuid",
-		}.Build())
+		_, err := newMeetingDeps().service().
+			RetryMeeting(authCtx(user), meetingv1.RetryMeetingRequest_builder{
+				MeetingId: "not-a-uuid",
+			}.Build())
 
 		requireStatus(t, err, codes.InvalidArgument)
 	})
@@ -306,9 +315,10 @@ func TestMeetingServiceDeleteMeeting(t *testing.T) {
 			return nil
 		}
 
-		_, err := deps.service().DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
-			MeetingId: meeting.ID.String(),
-		}.Build())
+		_, err := deps.service().
+			DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
+				MeetingId: meeting.ID.String(),
+			}.Build())
 
 		require.NoError(t, err)
 		assert.Equal(t, meeting.ID, removed)
@@ -316,9 +326,10 @@ func TestMeetingServiceDeleteMeeting(t *testing.T) {
 	})
 
 	t.Run("invalid meeting id is invalid argument", func(t *testing.T) {
-		_, err := newMeetingDeps().service().DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
-			MeetingId: "not-a-uuid",
-		}.Build())
+		_, err := newMeetingDeps().service().
+			DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
+				MeetingId: "not-a-uuid",
+			}.Build())
 
 		requireStatus(t, err, codes.InvalidArgument)
 	})
@@ -329,9 +340,10 @@ func TestMeetingServiceDeleteMeeting(t *testing.T) {
 			return nil, interfaces.ErrNotFound
 		}
 
-		_, err := deps.service().DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
-			MeetingId: domain.NewMeetingID().String(),
-		}.Build())
+		_, err := deps.service().
+			DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
+				MeetingId: domain.NewMeetingID().String(),
+			}.Build())
 
 		requireStatus(t, err, codes.NotFound)
 	})
@@ -521,10 +533,11 @@ func TestMeetingServiceFindMeetingAttachment(t *testing.T) {
 	t.Run("empty query is invalid argument", func(t *testing.T) {
 		stream := &fakeServerStream[meetingv1.FindMeetingAttachmentResponse]{ctx: authCtx(user)}
 
-		err := newDeps().service().FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
-			MeetingId: meeting.ID.String(),
-			Kind:      string(domain.AttachmentKindTranscription),
-		}.Build(), stream)
+		err := newDeps().service().
+			FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
+				MeetingId: meeting.ID.String(),
+				Kind:      string(domain.AttachmentKindTranscription),
+			}.Build(), stream)
 
 		message := requireStatus(t, err, codes.InvalidArgument)
 		assert.Equal(t, "query is empty", message)
@@ -534,11 +547,12 @@ func TestMeetingServiceFindMeetingAttachment(t *testing.T) {
 	t.Run("audio kind is invalid argument", func(t *testing.T) {
 		stream := &fakeServerStream[meetingv1.FindMeetingAttachmentResponse]{ctx: authCtx(user)}
 
-		err := newDeps().service().FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
-			MeetingId: meeting.ID.String(),
-			Kind:      string(domain.AttachmentKindAudio),
-			Query:     "line",
-		}.Build(), stream)
+		err := newDeps().service().
+			FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
+				MeetingId: meeting.ID.String(),
+				Kind:      string(domain.AttachmentKindAudio),
+				Query:     "line",
+			}.Build(), stream)
 
 		message := requireStatus(t, err, codes.InvalidArgument)
 		assert.Contains(t, message, "invalid file kind")
@@ -567,11 +581,12 @@ func TestMeetingServiceFindMeetingAttachment(t *testing.T) {
 	t.Run("invalid meeting id is invalid argument", func(t *testing.T) {
 		stream := &fakeServerStream[meetingv1.FindMeetingAttachmentResponse]{ctx: authCtx(user)}
 
-		err := newDeps().service().FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
-			MeetingId: "not-a-uuid",
-			Kind:      string(domain.AttachmentKindTranscription),
-			Query:     "line",
-		}.Build(), stream)
+		err := newDeps().service().
+			FindMeetingAttachment(meetingv1.FindMeetingAttachmentRequest_builder{
+				MeetingId: "not-a-uuid",
+				Kind:      string(domain.AttachmentKindTranscription),
+				Query:     "line",
+			}.Build(), stream)
 
 		requireStatus(t, err, codes.InvalidArgument)
 	})
@@ -678,10 +693,11 @@ func TestMeetingServiceGetMeetingAttachment(t *testing.T) {
 	t.Run("invalid meeting id is invalid argument", func(t *testing.T) {
 		stream := &fakeServerStream[meetingv1.GetMeetingAttachmentResponse]{ctx: authCtx(user)}
 
-		err := newDeps().service().GetMeetingAttachment(meetingv1.GetMeetingAttachmentRequest_builder{
-			MeetingId: "not-a-uuid",
-			Kind:      string(domain.AttachmentKindTranscription),
-		}.Build(), stream)
+		err := newDeps().service().
+			GetMeetingAttachment(meetingv1.GetMeetingAttachmentRequest_builder{
+				MeetingId: "not-a-uuid",
+				Kind:      string(domain.AttachmentKindTranscription),
+			}.Build(), stream)
 
 		requireStatus(t, err, codes.InvalidArgument)
 	})
@@ -689,10 +705,11 @@ func TestMeetingServiceGetMeetingAttachment(t *testing.T) {
 	t.Run("audio kind is invalid argument", func(t *testing.T) {
 		stream := &fakeServerStream[meetingv1.GetMeetingAttachmentResponse]{ctx: authCtx(user)}
 
-		err := newDeps().service().GetMeetingAttachment(meetingv1.GetMeetingAttachmentRequest_builder{
-			MeetingId: meeting.ID.String(),
-			Kind:      string(domain.AttachmentKindAudio),
-		}.Build(), stream)
+		err := newDeps().service().
+			GetMeetingAttachment(meetingv1.GetMeetingAttachmentRequest_builder{
+				MeetingId: meeting.ID.String(),
+				Kind:      string(domain.AttachmentKindAudio),
+			}.Build(), stream)
 
 		message := requireStatus(t, err, codes.InvalidArgument)
 		assert.Contains(t, message, "invalid file kind")

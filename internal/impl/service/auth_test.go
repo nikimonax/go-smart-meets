@@ -57,7 +57,10 @@ func TestAuthInterceptor(t *testing.T) {
 	t.Run("missing header is unauthenticated", func(t *testing.T) {
 		t.Parallel()
 
-		ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("authorization", "bearer valid-token"))
+		ctx := metadata.NewIncomingContext(
+			t.Context(),
+			metadata.Pairs("authorization", "bearer valid-token"),
+		)
 
 		_, err := AuthInterceptor(newIssuer(nil))(ctx)
 		require.NoError(t, err)
@@ -70,7 +73,10 @@ func TestAuthInterceptor(t *testing.T) {
 	t.Run("expired token is unauthenticated", func(t *testing.T) {
 		t.Parallel()
 
-		ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("authorization", "bearer valid-token"))
+		ctx := metadata.NewIncomingContext(
+			t.Context(),
+			metadata.Pairs("authorization", "bearer valid-token"),
+		)
 
 		_, err := AuthInterceptor(newIssuer(interfaces.ErrExpiredToken))(ctx)
 
@@ -81,7 +87,10 @@ func TestAuthInterceptor(t *testing.T) {
 	t.Run("invalid token is unauthenticated", func(t *testing.T) {
 		t.Parallel()
 
-		ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("authorization", "bearer valid-token"))
+		ctx := metadata.NewIncomingContext(
+			t.Context(),
+			metadata.Pairs("authorization", "bearer valid-token"),
+		)
 
 		_, err := AuthInterceptor(newIssuer(interfaces.ErrInvalidToken))(ctx)
 

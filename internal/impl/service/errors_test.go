@@ -39,12 +39,20 @@ func TestMapUseCaseError(t *testing.T) {
 		{"empty query", usecase.ErrEmptyQuery, codes.InvalidArgument},
 		{"checksum mismatch", helper.ErrChecksumMismatch, codes.InvalidArgument},
 		{"invalid content type", helper.ErrInvalidContentType, codes.InvalidArgument},
-		{"unsupported audio content type", helper.ErrUnsupportedAudioContentType, codes.InvalidArgument},
+		{
+			"unsupported audio content type",
+			helper.ErrUnsupportedAudioContentType,
+			codes.InvalidArgument,
+		},
 		{"content type mismatch", helper.ErrContentTypeMismatch, codes.InvalidArgument},
 		{"already exists", interfaces.ErrAlreadyExists, codes.AlreadyExists},
 		{"context canceled", context.Canceled, codes.Canceled},
 		{"deadline exceeded", context.DeadlineExceeded, codes.DeadlineExceeded},
-		{"wrapped mapped error", fmt.Errorf("upload: %w", helper.ErrUploadTooLarge), codes.ResourceExhausted},
+		{
+			"wrapped mapped error",
+			fmt.Errorf("upload: %w", helper.ErrUploadTooLarge),
+			codes.ResourceExhausted,
+		},
 		{"unmapped", errors.New("database is down"), codes.Internal},
 	}
 

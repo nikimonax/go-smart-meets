@@ -166,7 +166,10 @@ func TestMeetingStartProcess(t *testing.T) {
 		meeting := NewMeeting(NewUserID())
 		meeting.StartProcess(MeetingProcessTranscribeStep)
 		meeting.FailProcess(errors.New("boom"), true)
-		meeting.RetryProcess()
+
+		if err := meeting.RetryProcess(); err != nil {
+			t.Fatalf("RetryProcess: %v", err)
+		}
 
 		meeting.StartProcess(MeetingProcessTranscribeStep)
 
