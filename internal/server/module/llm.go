@@ -28,10 +28,16 @@ func provideSummaryClient(
 	logger *slog.Logger,
 	cfg *config.Config,
 ) (interfaces.SummaryClient, error) {
+	options := []option.RequestOption{
+		option.WithBaseURL(cfg.LLM.BaseURL),
+	}
+
+	if cfg.LLM.APIKey != "" {
+		options = append(options, option.WithAPIKey(cfg.LLM.APIKey))
+	}
+
 	client, err := summary.NewOpenAISummaryClient(
-		openai.NewClient(
-			option.WithBaseURL(cfg.LLM.BaseURL),
-		),
+		openai.NewClient(options...),
 		&summary.OpenAISummaryClientParams{
 			Model:  cfg.LLM.Model,
 			Logger: logger.With("module", "llm", "client", "summary"),
