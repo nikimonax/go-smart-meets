@@ -2,7 +2,11 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"strings"
+	"time"
 
 	"google.golang.org/grpc/credentials"
 )
@@ -69,3 +73,30 @@ func (creds *tokenCredentials) RequireTransportSecurity() bool {
 }
 
 var _ credentials.PerRPCCredentials = (*tokenCredentials)(nil)
+
+// accessTokenExpiry extracts the `exp` claim of a JWT-formatted
+// access token. It reports false when the token is not parseable,
+// e.g. the server issues opaque tokens.
+func accessTokenExpiry(accessToken string) (time.Time, bool) {
+	parts := strings.Split(accessToken, ".")
+
+	if len(parts) != 3 {
+		return time.Time{}, false
+	}
+
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	var claims struct {
+		Expiry int64 `json:"exp"`
+	}
+
+	if err := json.Unmarshal(payload, &claims); err != nil || claims.Expiry == 0 {
+		return time.Time{}, false
+	}
+
+	return time.Unix(claims.Expiry, 0), true
+}

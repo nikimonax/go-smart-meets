@@ -4,3 +4,6 @@ address = "example.invalid:443"
 [server.tls]
 enabled = true
 insecure = false
+
+[auth]
+expiry_margin = "30s"

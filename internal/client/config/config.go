@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/knadh/koanf/parsers/toml"
 	"github.com/knadh/koanf/providers/file"
@@ -17,6 +18,8 @@ import (
 
 //go:embed default.config.toml
 var defaultConfig []byte
+
+const DefaultExpiryMargin = 30 * time.Second
 
 type TLSConfig struct {
 	Enabled  bool `koanf:"enabled"`
@@ -37,8 +40,13 @@ type ServerConfig struct {
 	TLS TLSConfig `koanf:"tls"`
 }
 
+type AuthConfig struct {
+	ExpiryMargin time.Duration `koanf:"expiry_margin" validate:"required,gt=0"`
+}
+
 type Config struct {
 	Server ServerConfig `koanf:"server"`
+	Auth   AuthConfig   `koanf:"auth"`
 }
 
 func (cfg *Config) Validate() error {
@@ -52,6 +60,9 @@ func NewDefaultConfig() *Config {
 				Enabled:  true,
 				Insecure: false,
 			},
+		},
+		Auth: AuthConfig{
+			ExpiryMargin: DefaultExpiryMargin,
 		},
 	}
 }

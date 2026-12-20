@@ -134,7 +134,11 @@ func New(cfg *config.Config) (*Client, error) {
 		return service.NewUserClient(cc).Refresh(ctx, refreshToken)
 	}
 
-	refreshing := service.NewRefreshInterceptor(tokens, refresh)
+	refreshing := service.NewRefreshInterceptor(
+		tokens,
+		refresh,
+		cfg.Auth.ExpiryMargin,
+	)
 
 	conn, err := grpc.NewClient(
 		cfg.Server.Address,
