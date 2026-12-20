@@ -1,6 +1,7 @@
 package object
 
 import (
+	"errors"
 	"hash"
 	"io"
 )
@@ -22,13 +23,15 @@ type checksumReader struct {
 }
 
 func (reader *checksumReader) Read(p []byte) (int, error) {
-	_, err := reader.hash.Write(p)
+	n, err := reader.wrapped.Read(p)
 
-	if err != nil {
-		return 0, err
+	if n > 0 {
+		if _, writeErr := reader.hash.Write(p[:n]); writeErr != nil {
+			return n, errors.Join(err, writeErr)
+		}
 	}
 
-	return reader.wrapped.Read(p)
+	return n, err
 }
 
 func (reader *checksumReader) Sum(b []byte) []byte {
