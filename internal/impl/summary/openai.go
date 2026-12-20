@@ -3,6 +3,7 @@ package summary
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"time"
@@ -85,6 +86,14 @@ func (client *OpenAISummaryClient) Summary(
 		)
 
 		return nil, err
+	}
+
+	if len(res.Choices) == 0 {
+		client.logger.ErrorContext(ctx, "summarization returned no choices",
+			"model", client.params.Model,
+		)
+
+		return nil, fmt.Errorf("openai: no choices in completion response")
 	}
 
 	content := res.Choices[0].Message.Content
