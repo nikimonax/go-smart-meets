@@ -17,6 +17,9 @@ GOOSE_DRIVER := postgres
 
 EXTRA_ARGS += $(ARGS)
 
+# or ARGS="-tags integration"
+GOFLAGS=-tags integration
+
 LDFLAGS := \
 	-X $(MODULE)/internal/shared/metainfo.BuildVersion=$(APP_VERSION) \
 	-X $(MODULE)/internal/shared/metainfo.BuildDate=$$(date -u "+%Y-%m-%dT%H:%M:%SZ") \

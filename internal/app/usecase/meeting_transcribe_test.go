@@ -12,10 +12,10 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
-	"github.com/nikimonax/go-smart-meets/internal/testing/mock"
 	"github.com/nikimonax/go-smart-meets/internal/app/usecase/helper"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 	"github.com/nikimonax/go-smart-meets/internal/impl/object"
+	"github.com/nikimonax/go-smart-meets/internal/testing/mock"
 )
 
 // txHooks bundles the transactional mocks shared by the attachment
