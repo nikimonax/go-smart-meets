@@ -33,7 +33,7 @@ func (repo *PgxMeetingRepository) Add(
 	})
 
 	if err != nil {
-		return err
+		return mapError(err)
 	}
 
 	return repo.upsertAttachments(ctx, meeting.ID, &meeting.Attachments)
@@ -104,7 +104,7 @@ func (repo *PgxMeetingRepository) List(
 	rows, err := repo.queries.SelectUserMeetings(ctx, userID)
 
 	if err != nil {
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	result := make([]*domain.MeetingInfo, 0, len(rows))
@@ -137,7 +137,7 @@ func (repo *PgxMeetingRepository) Save(
 	})
 
 	if err != nil {
-		return err
+		return mapError(err)
 	}
 
 	return repo.upsertAttachments(ctx, meeting.ID, &meeting.Attachments)
@@ -160,7 +160,7 @@ func (repo *PgxMeetingRepository) upsertAttachments(
 			ContentSha256: metadata.SHA256,
 		}
 		if err := repo.queries.UpsertObject(ctx, params1); err != nil {
-			return err
+			return mapError(err)
 		}
 
 		params2 := generated.UpsertMeetingAttachmentParams{
@@ -169,7 +169,7 @@ func (repo *PgxMeetingRepository) upsertAttachments(
 			ObjectKey: metadata.Key,
 		}
 		if err := repo.queries.UpsertMeetingAttachment(ctx, params2); err != nil {
-			return err
+			return mapError(err)
 		}
 	}
 
@@ -184,7 +184,7 @@ func (repo *PgxMeetingRepository) selectAttachments(
 	rows, err := repo.queries.SelectMeetingAttachments(ctx, meetingID)
 
 	if err != nil {
-		return err
+		return mapError(err)
 	}
 
 	for _, row := range rows {

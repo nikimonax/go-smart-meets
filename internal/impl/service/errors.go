@@ -1,7 +1,9 @@
 package service
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -12,8 +14,9 @@ import (
 )
 
 // mapUseCaseError converts the errors the application layer is
-// expected to return into gRPC status codes. Unexpected errors are
-// returned unchanged, so the gRPC server reports them as Internal.
+// expected to return into gRPC status codes. Unrecognized errors are
+// mapped to a generic Internal status, so their messages (which may
+// contain internal details) never reach the client.
 func mapUseCaseError(err error) error {
 	switch {
 	case err == nil:
@@ -53,7 +56,20 @@ func mapUseCaseError(err error) error {
 	// AlreadyExists.
 	case errors.Is(err, interfaces.ErrAlreadyExists):
 		return status.Error(codes.AlreadyExists, err.Error())
+
+	// The client went away or gave up: map the context errors to their
+	// gRPC counterparts instead of Internal.
+	case errors.Is(err, context.Canceled):
+		return status.Error(codes.Canceled, err.Error())
+	case errors.Is(err, context.DeadlineExceeded):
+		return status.Error(codes.DeadlineExceeded, err.Error())
 	}
 
-	return err
+	// Unrecognized errors (e.g. from the database, object storage or the
+	// LLM/whisper backends) may contain internal details in their
+	// message: log the original and send only a generic Internal error
+	// to the client.
+	slog.Error("unmapped internal error", "error", err)
+
+	return status.Error(codes.Internal, "internal server error")
 }

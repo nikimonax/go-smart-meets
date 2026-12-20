@@ -20,12 +20,14 @@ func (repo *PgxUploadRepository) Add(
 	ctx context.Context,
 	upload *domain.ObjectUpload,
 ) error {
-	return repo.queries.InsertUpload(ctx, generated.InsertUploadParams{
+	err := repo.queries.InsertUpload(ctx, generated.InsertUploadParams{
 		ID:        upload.ID,
 		ObjectKey: upload.Key,
 		Status:    upload.Status,
 		CreatedBy: upload.CreatedBy,
 	})
+
+	return mapError(err)
 }
 
 // Get implements [interfaces.UploadRepository].
@@ -53,12 +55,14 @@ func (repo *PgxUploadRepository) Save(
 	ctx context.Context,
 	upload *domain.ObjectUpload,
 ) error {
-	return repo.queries.UpdateUpload(ctx, generated.UpdateUploadParams{
+	err := repo.queries.UpdateUpload(ctx, generated.UpdateUploadParams{
 		ID:        upload.ID,
 		ObjectKey: upload.Key,
 		Status:    upload.Status,
 		CreatedBy: upload.CreatedBy,
 	})
+
+	return mapError(err)
 }
 
 // ListPendingBefore implements [interfaces.UploadRepository].
@@ -78,7 +82,7 @@ func (repo *PgxUploadRepository) ListPendingBefore(
 	)
 
 	if err != nil {
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	uploads := make([]*domain.ObjectUpload, 0, len(rows))
@@ -101,7 +105,7 @@ func (repo *PgxUploadRepository) Delete(
 	ctx context.Context,
 	id domain.UploadID,
 ) error {
-	return repo.queries.DeleteUpload(ctx, id)
+	return mapError(repo.queries.DeleteUpload(ctx, id))
 }
 
 var _ interfaces.UploadRepository = (*PgxUploadRepository)(nil)
