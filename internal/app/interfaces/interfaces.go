@@ -70,6 +70,10 @@ type RefreshTokenStore interface {
 	Save(ctx context.Context, token string, userID domain.UserID, ttl time.Duration) error
 	// Get returns the user ID the refresh token was issued for.
 	Get(ctx context.Context, token string) (domain.UserID, error)
+	// Take atomically reads and revokes the refresh token, returning the user
+	// ID it was issued for. It returns [ErrNotFound] if the token does not
+	// exist, so a token can be consumed at most once even under concurrent use.
+	Take(ctx context.Context, token string) (domain.UserID, error)
 	// Delete revokes the refresh token (e.g. after it has been used or on logout).
 	Delete(ctx context.Context, token string) error
 }

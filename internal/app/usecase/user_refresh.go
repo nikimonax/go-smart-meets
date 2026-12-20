@@ -24,17 +24,15 @@ func (usecase *RefreshUserUseCase) Execute(
 		return dto.LoginUserResult{}, ErrInvalidRefreshToken
 	}
 
-	userID, err := usecase.refreshToken.Get(ctx, refreshToken)
+	// Take atomically consumes the token: a concurrent request with the same
+	// refresh token gets ErrNotFound, so rotation protects against replay.
+	userID, err := usecase.refreshToken.Take(ctx, refreshToken)
 
 	if err != nil {
 		if errors.Is(err, interfaces.ErrNotFound) {
 			return dto.LoginUserResult{}, ErrInvalidRefreshToken
 		}
 
-		return dto.LoginUserResult{}, err
-	}
-
-	if err := usecase.refreshToken.Delete(ctx, refreshToken); err != nil {
 		return dto.LoginUserResult{}, err
 	}
 

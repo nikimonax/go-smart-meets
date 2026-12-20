@@ -22,7 +22,9 @@ func (usecase *LogoutUserUseCase) Execute(
 		return ErrInvalidRefreshToken
 	}
 
-	userID, err := usecase.refreshToken.Get(ctx, refreshToken)
+	// Take atomically consumes the token, so a parallel refresh or logout
+	// with the same token cannot both succeed.
+	userID, err := usecase.refreshToken.Take(ctx, refreshToken)
 
 	if err != nil {
 		if errors.Is(err, interfaces.ErrNotFound) {
@@ -31,10 +33,6 @@ func (usecase *LogoutUserUseCase) Execute(
 			return nil
 		}
 
-		return err
-	}
-
-	if err := usecase.refreshToken.Delete(ctx, refreshToken); err != nil && !errors.Is(err, interfaces.ErrNotFound) {
 		return err
 	}
 
