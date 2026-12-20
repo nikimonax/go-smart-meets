@@ -11,11 +11,9 @@ import (
 	"github.com/knadh/koanf/providers/structs"
 	"github.com/knadh/koanf/v2"
 
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
 )
-
-// TODO: take from metadata
-const AppName = "smart-meets"
 
 //go:embed default.config.toml
 var defaultConfig []byte
@@ -23,7 +21,6 @@ var defaultConfig []byte
 type TLSConfig struct {
 	Enabled  bool `koanf:"enabled"`
 	Insecure bool `koanf:"insecure"`
-	// TODO: possible server CA & client certs
 }
 
 func (cfg *TLSConfig) Build() *tls.Config {
@@ -66,7 +63,7 @@ func DefaultConfigLocation() (string, error) {
 		return "", err
 	}
 
-	return filepath.Join(configDir, AppName, "config.toml"), nil
+	return filepath.Join(configDir, metainfo.AppName, "config.toml"), nil
 
 }
 

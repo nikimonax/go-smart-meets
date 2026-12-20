@@ -9,12 +9,13 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/internal/server"
 	"github.com/nikimonax/go-smart-meets/internal/server/config"
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 )
 
 var options struct {
 	Config string `short:"c" env:"SMART_MEETS_CONFIG" default:"config.yaml" type:"existingfile" help:"config file path"`
-	// TODO: migrate command
-	// TODO: version command
+
+	Version kong.VersionFlag `help:"show version and exit"`
 }
 
 func main() {
@@ -25,6 +26,7 @@ func main() {
 	kctx := kong.Parse(
 		&options,
 		kong.UsageOnError(),
+		kong.Vars{"version": metainfo.Version()},
 	)
 
 	cfg, err := config.LoadConfig(options.Config)

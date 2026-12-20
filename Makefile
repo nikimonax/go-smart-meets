@@ -17,8 +17,16 @@ GOOSE_DRIVER := postgres
 
 EXTRA_ARGS += $(ARGS)
 
+LDFLAGS := \
+	-X $(MODULE)/internal/shared/metainfo.BuildVersion=$(APP_VERSION) \
+	-X $(MODULE)/internal/shared/metainfo.BuildDate=$$(date -u "+%Y-%m-%dT%H:%M:%SZ") \
+	-X $(MODULE)/internal/shared/metainfo.BuildCommit=$$(git rev-parse --short HEAD)
+
 
 all: build
+
+release: build
+release: LDFLAGS += -s -w
 
 
 .SUFFIXES:
@@ -98,7 +106,7 @@ build: $(BIN_DIR)/smart-meets-server $(BIN_DIR)/smart-meets-client
 
 $(BIN_DIR)/smart-meets-server \
 $(BIN_DIR)/smart-meets-client: $(BIN_DIR)/%: cmd/% .FORCE
-	go build -o $@ ./$<
+	CGO_ENABLED=0 go build  -trimpath -ldflags="$(LDFLAGS)" -o $@ ./$<
 
 .PHONY: run-server
 run-server run-client: run-%: $(BIN_DIR)/smart-meets-%

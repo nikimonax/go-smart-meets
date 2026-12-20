@@ -14,15 +14,13 @@ import (
 	"github.com/knadh/koanf/providers/structs"
 	"github.com/knadh/koanf/v2"
 
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 	"github.com/nikimonax/go-smart-meets/internal/shared/validate"
 )
 
 const (
-	// TODO: take from metadata
-	AppID = "go-smart-meets"
-
 	DefaultS3Region = "us-east-1"
-	DefaultS3Bucket = "go-smart-meets"
+	DefaultS3Bucket = metainfo.AppName
 
 	DefaultCacheDB = 0
 
@@ -98,7 +96,7 @@ type S3Config struct {
 
 func (cfg *S3Config) ToAWS() (aws.Config, error) {
 	var loadOpts = [](func(*config.LoadOptions) error){
-		config.WithAppID(AppID),
+		config.WithAppID(metainfo.AppName),
 		config.WithBaseEndpoint(cfg.BaseURL),
 	}
 

@@ -8,6 +8,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/nikimonax/go-smart-meets/internal/server/config"
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 )
 
 func CacheModule() fx.Option {
@@ -23,7 +24,7 @@ func provideRedisClient(
 ) *redis.Client {
 	return redis.NewClient(&redis.Options{
 		Addr:       cfg.Cache.Address(),
-		ClientName: "smart-meets",
+		ClientName: metainfo.AppName,
 		Username:   cfg.Cache.User,
 		Password:   cfg.Cache.Pass,
 		DB:         cfg.Cache.DB,

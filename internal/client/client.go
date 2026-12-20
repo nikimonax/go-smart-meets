@@ -12,6 +12,7 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/client/config"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
 	"github.com/nikimonax/go-smart-meets/internal/impl/token"
@@ -112,7 +113,7 @@ func New(cfg *config.Config) (*Client, error) {
 
 	tokens := token.NewKeyringStore(
 		u.Username,
-		"go-smart-meets",
+		metainfo.AppName,
 	)
 
 	var transportCreds credentials.TransportCredentials

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nikimonax/go-smart-meets/cmd/smart-meets-client/cli"
 	"github.com/nikimonax/go-smart-meets/internal/client"
+	"github.com/nikimonax/go-smart-meets/internal/shared/metainfo"
 )
 
 func main() {
@@ -17,6 +18,7 @@ func main() {
 	kctx := kong.Parse(
 		&opts,
 		kong.UsageOnError(),
+		kong.Vars{"version": metainfo.Version()},
 	)
 
 	cfg, err := opts.LoadConfig()
