@@ -36,3 +36,10 @@ auth:
   jwt_secret: change-me
   access_token_ttl: 15m
   refresh_token_ttl: 720h
+
+jobs:
+  orphan_cleanup:
+    interval: 1h
+    older_than: 24h
+    max_attempts: 25
+    run_on_start: true

@@ -40,7 +40,8 @@ type ObjectStorage interface {
 		ctx context.Context,
 		params *dto.ObjectDownloadParams,
 	) (*dto.ObjectDownloadResult, error)
-	// Delete(ctx context.Context, url domain.FileURL) error
+	// Delete removes the object from the bucket.
+	Delete(ctx context.Context, key domain.ObjectKey) error
 }
 
 // TokenIssuer issues access and refresh tokens for a user.
@@ -75,6 +76,11 @@ type UploadRepository interface {
 	Add(ctx context.Context, upload *domain.ObjectUpload) error
 	Get(ctx context.Context, id domain.UploadID) (*domain.ObjectUpload, error)
 	Save(ctx context.Context, upload *domain.ObjectUpload) error
+	// ListPendingBefore returns uploads still in the pending state,
+	// created before the given time.
+	ListPendingBefore(ctx context.Context, before time.Time) ([]*domain.ObjectUpload, error)
+	// Delete removes the upload row.
+	Delete(ctx context.Context, id domain.UploadID) error
 }
 
 type MeetingRepository interface {

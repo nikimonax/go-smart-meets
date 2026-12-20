@@ -12,14 +12,16 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/nikimonax/go-smart-meets/internal/impl/background/worker"
+	"github.com/nikimonax/go-smart-meets/internal/server/config"
 )
 
-// depends on database module
+// depends on database and object storage modules
 func QueueModule() fx.Option {
 	return fx.Module(
 		"queue",
 		fx.Provide(
 			worker.NewMeetingProcessWorker,
+			worker.NewOrphanCleanupWorker,
 			provideRiverWorkers,
 			provideRiverClient,
 		),
@@ -38,6 +40,7 @@ func provideRiverWorkers() *river.Workers {
 
 func provideRiverClient(
 	logger *slog.Logger,
+	cfg *config.Config,
 	pool *pgxpool.Pool,
 	workers *river.Workers,
 	meetingProcess *worker.MeetingProcessWorker,
@@ -46,6 +49,23 @@ func provideRiverClient(
 		Hooks: []rivertype.Hook{meetingProcess},
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 20},
+		},
+		PeriodicJobs: []*river.PeriodicJob{
+			river.NewPeriodicJob(
+				river.PeriodicInterval(cfg.Jobs.OrphanCleanup.Interval),
+				func() (river.JobArgs, *river.InsertOpts) {
+					args := worker.OrphanCleanupArgs{
+						OlderThan: cfg.Jobs.OrphanCleanup.OlderThan,
+					}
+					opts := &river.InsertOpts{
+						MaxAttempts: cfg.Jobs.OrphanCleanup.MaxAttempts,
+					}
+					return args, opts
+				},
+				&river.PeriodicJobOpts{
+					RunOnStart: cfg.Jobs.OrphanCleanup.RunOnStart,
+				},
+			),
 		},
 		Logger: logger.With(
 			"module", "queue",
@@ -58,8 +78,13 @@ func provideRiverClient(
 func setupRiverWorkers(
 	workers *river.Workers,
 	meetingProcess *worker.MeetingProcessWorker,
+	orphanCleanup *worker.OrphanCleanupWorker,
 ) (*river.Workers, error) {
 	if err := meetingProcess.AttachTo(workers); err != nil {
+		return nil, err
+	}
+
+	if err := orphanCleanup.AttachTo(workers); err != nil {
 		return nil, err
 	}
 

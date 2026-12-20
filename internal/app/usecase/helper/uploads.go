@@ -98,7 +98,7 @@ func (uploader *Uploader) Upload(
 	})
 
 	if err != nil {
-		// cleanup is performed periodically in the background. (TODO)
+		// cleanup is performed periodically in the background.
 		uploader.logger.WarnContext(ctx, "possible orphan object", "object_key", objectKey)
 		return err
 	}

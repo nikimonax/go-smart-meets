@@ -8,6 +8,7 @@ package generated
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
@@ -50,6 +51,45 @@ func (q *Queries) InsertUpload(ctx context.Context, arg InsertUploadParams) erro
 		arg.CreatedBy,
 	)
 	return err
+}
+
+const selectPendingUploadsBefore = `-- name: SelectPendingUploadsBefore :many
+SELECT id, object_key, status, created_by, created_at, updated_at
+FROM uploads
+WHERE status = $1 AND created_at < $2
+ORDER BY created_at
+`
+
+type SelectPendingUploadsBeforeParams struct {
+	Status    domain.UploadStatus
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) SelectPendingUploadsBefore(ctx context.Context, arg SelectPendingUploadsBeforeParams) ([]Upload, error) {
+	rows, err := q.db.Query(ctx, selectPendingUploadsBefore, arg.Status, arg.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Upload
+	for rows.Next() {
+		var i Upload
+		if err := rows.Scan(
+			&i.ID,
+			&i.ObjectKey,
+			&i.Status,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const selectUpload = `-- name: SelectUpload :one

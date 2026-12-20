@@ -70,6 +70,19 @@ func (storage *S3ObjectStorage) Download(
 	}, nil
 }
 
+// Delete implements [interfaces.ObjectStorage].
+func (storage *S3ObjectStorage) Delete(
+	ctx context.Context,
+	key domain.ObjectKey,
+) error {
+	_, err := storage.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: &storage.config.Bucket,
+		Key:    (*string)(&key),
+	})
+
+	return err
+}
+
 func (storage *S3ObjectStorage) EnsureBucketExists(ctx context.Context) error {
 	_, err := storage.client.HeadBucket(ctx, &s3.HeadBucketInput{
 		Bucket: &storage.config.Bucket,

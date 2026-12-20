@@ -28,6 +28,9 @@ const (
 
 	DefaultAccessTokenTTL  = 15 * time.Minute
 	DefaultRefreshTokenTTL = 30 * 24 * time.Hour
+
+	DefaultOrphanCleanupInterval  = time.Hour
+	DefaultOrphanCleanupOlderThan = time.Hour * 24
 )
 
 type ListenConfig struct {
@@ -139,6 +142,27 @@ type AuthConfig struct {
 	RefreshTokenTTL time.Duration `koanf:"refresh_token_ttl" validate:"required"`
 }
 
+type JobConfig struct {
+	MaxAttempts int `koanf:"max_attempts" validate:"gte=0"`
+}
+
+type PeriodicJobConfig struct {
+	JobConfig `koanf:",squash"`
+
+	Interval   time.Duration `koanf:"interval"     validate:"required"`
+	RunOnStart bool          `koanf:"run_on_start"`
+}
+
+type OrphanCleanupConfig struct {
+	PeriodicJobConfig `koanf:",squash"`
+
+	OlderThan time.Duration `koanf:"older_than"`
+}
+
+type JobsConfig struct {
+	OrphanCleanup OrphanCleanupConfig `koanf:"orphan_cleanup"`
+}
+
 type Config struct {
 	HTTP     ListenConfig   `koanf:"http"`
 	GRPC     ListenConfig   `koanf:"grpc"`
@@ -148,6 +172,7 @@ type Config struct {
 	Whisper  WhisperConfig  `koanf:"whisper"`
 	LLM      LLMConfig      `koanf:"llm"`
 	Auth     AuthConfig     `koanf:"auth"`
+	Jobs     JobsConfig     `koanf:"jobs"`
 }
 
 func (cfg *Config) Validate() error {
@@ -174,6 +199,12 @@ func NewDefaultConfig() *Config {
 		Auth: AuthConfig{
 			AccessTokenTTL:  DefaultAccessTokenTTL,
 			RefreshTokenTTL: DefaultRefreshTokenTTL,
+		},
+		Jobs: JobsConfig{
+			OrphanCleanup: OrphanCleanupConfig{
+				Interval:  DefaultOrphanCleanupInterval,
+				OlderThan: DefaultOrphanCleanupOlderThan,
+			},
 		},
 	}
 }

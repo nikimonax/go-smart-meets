@@ -2,6 +2,9 @@ package repository
 
 import (
 	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
@@ -56,6 +59,49 @@ func (repo *PgxUploadRepository) Save(
 		Status:    upload.Status,
 		CreatedBy: upload.CreatedBy,
 	})
+}
+
+// ListPendingBefore implements [interfaces.UploadRepository].
+func (repo *PgxUploadRepository) ListPendingBefore(
+	ctx context.Context,
+	before time.Time,
+) ([]*domain.ObjectUpload, error) {
+	rows, err := repo.queries.SelectPendingUploadsBefore(
+		ctx,
+		generated.SelectPendingUploadsBeforeParams{
+			Status: domain.UploadPending,
+			CreatedAt: pgtype.Timestamptz{
+				Time:  before,
+				Valid: true,
+			},
+		},
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	uploads := make([]*domain.ObjectUpload, 0, len(rows))
+
+	for _, data := range rows {
+		uploads = append(uploads, &domain.ObjectUpload{
+			ID:        data.ID,
+			Key:       data.ObjectKey,
+			Status:    data.Status,
+			CreatedBy: data.CreatedBy,
+			CreatedAt: data.CreatedAt.Time,
+		})
+	}
+
+	return uploads, nil
+}
+
+// Delete implements [interfaces.UploadRepository].
+func (repo *PgxUploadRepository) Delete(
+	ctx context.Context,
+	id domain.UploadID,
+) error {
+	return repo.queries.DeleteUpload(ctx, id)
 }
 
 var _ interfaces.UploadRepository = (*PgxUploadRepository)(nil)

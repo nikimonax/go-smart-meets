@@ -33,6 +33,7 @@ func UseCaseModule() fx.Option {
 			provideObjectStorage,
 			providePgxUserRepository,
 			providePgxMeetingRepository,
+			providePgxUploadRepository,
 			provideUnitOfWork,
 		),
 		fx.Provide(
@@ -47,6 +48,7 @@ func UseCaseModule() fx.Option {
 			usecase.NewListMeetingsUseCase,
 			usecase.NewGetMeetingAttachmentUseCase,
 			usecase.NewFindMeetingAttachmentUseCase,
+			usecase.NewOrphanCleanupUseCase,
 		),
 	)
 }
@@ -91,6 +93,12 @@ func providePgxMeetingRepository(
 	pool *pgxpool.Pool,
 ) interfaces.MeetingRepository {
 	return repository.NewPgxMeetingRepository(logger, pool)
+}
+
+func providePgxUploadRepository(
+	pool *pgxpool.Pool,
+) interfaces.UploadRepository {
+	return repository.NewPgxUploadRepository(pool)
 }
 
 func provideUnitOfWork(

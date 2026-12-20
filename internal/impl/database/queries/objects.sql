@@ -12,4 +12,4 @@ INSERT INTO objects (
 	$4, -- content_size
 	$5  -- content_sha256
 )
-ON CONFLICT (key) DO NOTHING; 
+ON CONFLICT (key) DO NOTHING;
