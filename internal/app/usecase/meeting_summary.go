@@ -1,8 +1,11 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
@@ -34,7 +37,7 @@ func NewSummaryMeetingUseCase(
 ) *SummaryMeetingUseCase {
 	config := helper.AttachmentProcessConfig{
 		Step:        domain.MeetingProcessSummaryStep,
-		ContentType: "text/plain",
+		ContentType: "application/json",
 
 		Source: func(meeting *domain.Meeting) *domain.ObjectMetadata {
 			return meeting.Attachments.Transcription
@@ -42,6 +45,28 @@ func NewSummaryMeetingUseCase(
 		ErrNoSource: ErrNoTranscription,
 
 		Transform: summary.Summary,
+
+		OnResult: func(
+			_ context.Context,
+			meeting *domain.Meeting,
+			result io.Reader,
+		) (io.Reader, error) {
+			data, err := io.ReadAll(result)
+
+			if err != nil {
+				return nil, err
+			}
+
+			parsed, err := domain.ParseMeetingSummary(data)
+
+			if err != nil {
+				return nil, fmt.Errorf("parse meeting summary: %w", err)
+			}
+
+			meeting.Rename(parsed.Title)
+
+			return bytes.NewReader(data), nil
+		},
 
 		Attach: (*domain.Meeting).SetSummaryMetadata,
 	}

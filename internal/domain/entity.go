@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"iter"
 	"time"
 )
@@ -121,6 +122,14 @@ func (meeting *Meeting) SetSummaryMetadata(metadata ObjectMetadata) {
 	meeting.Attachments.Summary = &metadata
 }
 
+func (meeting *Meeting) Rename(name string) {
+	if name == "" {
+		return
+	}
+
+	meeting.Name = name
+}
+
 func (meeting *Meeting) StartProcess(step MeetingProcessStep) {
 	meeting.Status.State = MeetingProcessing
 
@@ -150,10 +159,39 @@ func (meeting *Meeting) FailProcess(err error, final bool) {
 	}
 }
 
+const defaultMeetingNameLayout = "2006-01-02 15:04"
+
+func DefaultMeetingName(t time.Time) string {
+	return "Встреча " + t.Format(defaultMeetingNameLayout)
+}
+
 func NewMeeting(creator UserID) *Meeting {
 	return &Meeting{
 		ID:        NewMeetingID(),
-		Status:    MeetingStatus{State: MeetingCreated},
+		Name:      DefaultMeetingName(time.Now()),
 		CreatedBy: creator,
+		Status:    MeetingStatus{State: MeetingCreated},
 	}
+}
+
+type MeetingDecision struct {
+	Decision string `json:"decision" jsonschema_description:"The decision that was made"`
+	Context  string `json:"context"  jsonschema_description:"Brief rationale or discussion context behind the decision"`
+}
+
+type MeetingSummary struct {
+	Title     string            `json:"title"     jsonschema_description:"Short informative title of up to 10 words, in the language of the meeting"`
+	Summary   string            `json:"summary"   jsonschema_description:"Concise summary of 3-6 sentences covering what was discussed and what the meeting resulted in, in the language of the meeting"`
+	Topics    []string          `json:"topics"    jsonschema_description:"Main topics that were discussed, each 1-6 words, in the order they were raised, in the language of the meeting, empty if none"`
+	Decisions []MeetingDecision `json:"decisions" jsonschema_description:"Decisions that were actually made, without open questions or plans, in the language of the meeting, empty if none"`
+}
+
+func ParseMeetingSummary(data []byte) (*MeetingSummary, error) {
+	var summary MeetingSummary
+
+	if err := json.Unmarshal(data, &summary); err != nil {
+		return nil, err
+	}
+
+	return &summary, nil
 }

@@ -19,11 +19,25 @@ type AttachmentProcessConfig struct {
 
 	ErrNoSource error
 
-	Source func(meeting *domain.Meeting) *domain.ObjectMetadata
+	Source func(
+		meeting *domain.Meeting,
+	) *domain.ObjectMetadata
 
-	Transform func(ctx context.Context, source io.Reader) (io.ReadCloser, error)
+	Transform func(
+		ctx context.Context,
+		source io.Reader,
+	) (io.ReadCloser, error)
 
-	Attach func(meeting *domain.Meeting, metadata domain.ObjectMetadata)
+	OnResult func(
+		ctx context.Context,
+		meeting *domain.Meeting,
+		result io.Reader,
+	) (io.Reader, error)
+
+	Attach func(
+		meeting *domain.Meeting,
+		metadata domain.ObjectMetadata,
+	)
 }
 
 type AttachmentProcessor struct {
@@ -105,13 +119,24 @@ func (processor *AttachmentProcessor) Execute(
 	defer func() { errs = errors.Join(errs, downloadResult.Body.Close()) }()
 
 	// 3. transform source attachment
-	resultReader, err := processor.config.Transform(ctx, downloadResult.Body)
+	transformed, err := processor.config.Transform(ctx, downloadResult.Body)
 
 	if err != nil {
 		return err
 	}
 
-	defer func() { errs = errors.Join(errs, resultReader.Close()) }()
+	defer func() { errs = errors.Join(errs, transformed.Close()) }()
+
+	result := io.Reader(transformed)
+
+	// 4. post-process the transform result, if needed
+	if processor.config.OnResult != nil {
+		result, err = processor.config.OnResult(ctx, meeting, result)
+
+		if err != nil {
+			return err
+		}
+	}
 
 	processor.logger.InfoContext(
 		ctx,
@@ -120,11 +145,11 @@ func (processor *AttachmentProcessor) Execute(
 		"source_key", source.Key,
 	)
 
-	// 4. upload result and attach it to the meeting
+	// 5. upload result and attach it to the meeting
 	err = processor.uploader.Upload(
 		ctx,
 		UploadParams{
-			ContentStream: resultReader,
+			ContentStream: result,
 			ContentType:   processor.config.ContentType,
 		},
 		func(tr interfaces.Transactional, resultMetadata domain.ObjectMetadata) error {

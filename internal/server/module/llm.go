@@ -17,8 +17,8 @@ func LLMModule() fx.Option {
 	)
 }
 
-func provideSummaryClient(cfg *config.Config) interfaces.SummaryClient {
-	return summary.NewOpenAISummaryClient(
+func provideSummaryClient(cfg *config.Config) (interfaces.SummaryClient, error) {
+	client, err := summary.NewOpenAISummaryClient(
 		openai.NewClient(
 			option.WithBaseURL(cfg.LLM.BaseURL),
 		),
@@ -26,4 +26,10 @@ func provideSummaryClient(cfg *config.Config) interfaces.SummaryClient {
 			Model: cfg.LLM.Model,
 		},
 	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return client, nil
 }

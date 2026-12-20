@@ -5,10 +5,15 @@ import (
 	"context"
 	"io"
 
-	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
-
 	"github.com/openai/openai-go/v4"
+	"github.com/openai/openai-go/v4/shared"
+
+	"github.com/nikimonax/go-smart-meets/internal/app/interfaces"
+	"github.com/nikimonax/go-smart-meets/internal/domain"
+	"github.com/nikimonax/go-smart-meets/internal/lib/jsonschema"
 )
+
+const summaryPrompt = "Analyze the transcript provided by the user and produce a structured analysis."
 
 type OpenAISummaryClientParams struct {
 	Model string
@@ -17,6 +22,7 @@ type OpenAISummaryClientParams struct {
 type OpenAISummaryClient struct {
 	openai openai.Client
 	params *OpenAISummaryClientParams
+	schema map[string]any
 }
 
 // Summary implements [interfaces.SummaryClient].
@@ -36,7 +42,7 @@ func (client *OpenAISummaryClient) Summary(
 			{
 				OfSystem: &openai.ChatCompletionSystemMessageParam{
 					Content: openai.ChatCompletionSystemMessageParamContentUnion{
-						OfString: openai.String("summarize content below"),
+						OfString: openai.String(summaryPrompt),
 					},
 				},
 			},
@@ -48,13 +54,23 @@ func (client *OpenAISummaryClient) Summary(
 				},
 			},
 		},
+		ResponseFormat: openai.ChatCompletionNewParamsResponseFormatUnion{
+			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
+				JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
+					Name:        "meeting_summary",
+					Description: openai.String("Structured analysis of a meeting transcript"),
+					Schema:      client.schema,
+					Strict:      openai.Bool(true),
+				},
+			},
+		},
 	})
 
 	if err != nil {
 		return nil, err
 	}
 
-	buf := bytes.NewBuffer([]byte(res.Choices[0].Message.Content))
+	buf := bytes.NewBufferString(res.Choices[0].Message.Content)
 	return io.NopCloser(buf), nil
 }
 
@@ -63,9 +79,16 @@ var _ interfaces.SummaryClient = (*OpenAISummaryClient)(nil)
 func NewOpenAISummaryClient(
 	openai openai.Client,
 	params *OpenAISummaryClientParams,
-) *OpenAISummaryClient {
+) (*OpenAISummaryClient, error) {
+	schema, err := jsonschema.Generate[domain.MeetingSummary]()
+
+	if err != nil {
+		return nil, err
+	}
+
 	return &OpenAISummaryClient{
 		openai: openai,
 		params: params,
-	}
+		schema: schema,
+	}, nil
 }
