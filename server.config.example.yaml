@@ -1,43 +1,56 @@
-http:  
+# HTTP API listen address
+http:
   host: localhost
   port: 8080
 
+# gRPC API listen address
 grpc:
   host: localhost
   port: 8081
 
 logging:
+  # dev | prod (prod switches logs to JSON)
   env: dev  # prod
   # debug | info | warn | error
   level: info
 
+# PostgreSQL connection
 database:
   host: localhost
   port: 5432
   user: postgres
   pass: postgres
   name: postgres
+  # run migrations on startup
   migrate: true
 
+# Redis/Valkey cache
 cache:
   host: localhost
   port: 6379
   # user: valkeyadmin
   pass: valkeyadmin
+  # logical database number
+  # db: 0
 
+# S3-compatible object storage (attachments)
 s3:
+  # endpoint of the S3-compatible API
   base_url: http://localhost:9000
   access_key: rustfsadmin
   secret_key: rustfsadmin
-  region: us-east-1 
+  region: us-east-1
   bucket: go-smart-meets
+  # path-style addressing (bucket in URL path), needed for MinIO/RustFS
   use_path_style: true
 
+# Speech client for transcription (Whisper)
 speech:
   # use the mock speech client instead of a real speech recognition backend
   # mock: true
   base_url: http://localhost:9003
 
+# LLM for summaries (OpenAI-compatible API)
 llm:
   # use the mock summary client instead of a real LLM backend
   # mock: true
@@ -46,6 +59,7 @@ llm:
   model: Qwen/Qwen3.5-9B
 
 auth:
+  # secret for signing JWTs, change it in production
   jwt_secret: change-me
   access_token_ttl: 15m
   refresh_token_ttl: 720h
@@ -55,8 +69,13 @@ uploads:
   max_size: 209715200
 
 jobs:
+  # periodic cleanup of orphaned attachments
   orphan_cleanup:
+    # how often the job runs
     interval: 1h
+    # delete files older than this
     older_than: 24h
+    # max job retries (0 = River default, 25)
     max_attempts: 25
+    # run the job once immediately on startup
     run_on_start: true

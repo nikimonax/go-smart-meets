@@ -40,6 +40,7 @@ const (
 	DefaultSpeechBaseURL = "http://localhost:9003"
 )
 
+// ListenConfig is the host/port pair a server listens on.
 type ListenConfig struct {
 	Host string `koanf:"host" validate:"required,hostname_rfc1123|ip"`
 	Port int    `koanf:"port" validate:"required,port"`
@@ -49,6 +50,7 @@ func (cfg *ListenConfig) Address() string {
 	return fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 }
 
+// HTTPClientConfig is the base URL of an external HTTP API.
 type HTTPClientConfig struct {
 	BaseURL string `koanf:"base_url" validate:"required,http_url"`
 }
@@ -65,6 +67,7 @@ func (cfg *HTTPClientConfig) URL() *url.URL {
 }
 
 type LoggingConfig struct {
+	// Env selects the logging format: "dev" is human-readable, "prod" is JSON.
 	Env   string `koanf:"env"   validate:"required,oneof=dev prod"`
 	Level string `koanf:"level" validate:"required,oneof=debug info warn error"`
 }
@@ -83,13 +86,15 @@ func (cfg *LoggingConfig) SlogLevel() slog.Level {
 	return level
 }
 
+// DatabaseConfig is the PostgreSQL connection settings.
 type DatabaseConfig struct {
-	Host    string `koanf:"host"    validate:"required,hostname_rfc1123|ip"`
-	Port    int    `koanf:"port"    validate:"required,port"`
-	User    string `koanf:"user"`
-	Pass    string `koanf:"pass"`
-	Name    string `koanf:"name"    validate:"required"`
-	Migrate bool   `koanf:"migrate"`
+	Host string `koanf:"host" validate:"required,hostname_rfc1123|ip"`
+	Port int    `koanf:"port" validate:"required,port"`
+	User string `koanf:"user"`
+	Pass string `koanf:"pass"`
+	Name string `koanf:"name" validate:"required"`
+	// Migrate runs database migrations on startup.
+	Migrate bool `koanf:"migrate"`
 }
 
 func (cfg *DatabaseConfig) URL() *url.URL {
@@ -115,11 +120,13 @@ func (cfg *DatabaseConfig) URL() *url.URL {
 type S3Config struct {
 	HTTPClientConfig `koanf:",squash"`
 
-	AccessKey    string `koanf:"access_key"`
-	SecretKey    string `koanf:"secret_key"`
-	Region       string `koanf:"region"         validate:"required"`
-	Bucket       string `koanf:"bucket"         validate:"required"`
-	UsePathStyle bool   `koanf:"use_path_style"`
+	AccessKey string `koanf:"access_key"`
+	SecretKey string `koanf:"secret_key"`
+	Region    string `koanf:"region"     validate:"required"`
+	Bucket    string `koanf:"bucket"     validate:"required"`
+	// UsePathStyle enables path-style addressing (bucket in the URL path),
+	// required by MinIO/RustFS-like storage.
+	UsePathStyle bool `koanf:"use_path_style"`
 }
 
 func (cfg *S3Config) ToAWS() (aws.Config, error) {
@@ -171,29 +178,37 @@ func (cfg *CacheConfig) Address() string {
 }
 
 type AuthConfig struct {
-	JWTSecret       string        `koanf:"jwt_secret"        validate:"required"`
-	AccessTokenTTL  time.Duration `koanf:"access_token_ttl"  validate:"required"`
+	JWTSecret string `koanf:"jwt_secret" validate:"required"`
+	// AccessTokenTTL is the lifetime of a JWT access token.
+	AccessTokenTTL time.Duration `koanf:"access_token_ttl" validate:"required"`
+	// RefreshTokenTTL is the lifetime of a refresh token.
 	RefreshTokenTTL time.Duration `koanf:"refresh_token_ttl" validate:"required"`
 }
 
 type UploadsConfig struct {
+	// MaxSize is the maximum accepted audio upload size in bytes.
 	MaxSize int64 `koanf:"max_size" validate:"required,gt=0"`
 }
 
 type JobConfig struct {
+	// MaxAttempts is the number of job attempts before it is considered
+	// failed; 0 falls back to the queue default (25).
 	MaxAttempts int `koanf:"max_attempts" validate:"gte=0"`
 }
 
 type PeriodicJobConfig struct {
 	JobConfig `koanf:",squash"`
 
-	Interval   time.Duration `koanf:"interval"     validate:"required"`
-	RunOnStart bool          `koanf:"run_on_start"`
+	Interval time.Duration `koanf:"interval" validate:"required"`
+	// RunOnStart runs the job once immediately on startup.
+	RunOnStart bool `koanf:"run_on_start"`
 }
 
+// OrphanCleanupConfig deletes uploaded files not linked to any meeting.
 type OrphanCleanupConfig struct {
 	PeriodicJobConfig `koanf:",squash"`
 
+	// OlderThan is the minimum age of a file to be removed.
 	OlderThan time.Duration `koanf:"older_than"`
 }
 
