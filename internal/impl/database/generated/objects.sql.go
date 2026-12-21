@@ -33,12 +33,6 @@ WHERE o.created_at < $1
   )
 `
 
-// SelectOrphanObjectsBefore returns keys of object rows created before
-// the given time that are no longer referenced by any meeting
-// attachment: object rows are only created in the same transaction
-// that attaches them to a meeting, so such rows belong to attachments
-// replaced or deleted since then and their storage objects are safe to
-// remove.
 func (q *Queries) SelectOrphanObjectsBefore(ctx context.Context, createdAt pgtype.Timestamptz) ([]domain.ObjectKey, error) {
 	rows, err := q.db.Query(ctx, selectOrphanObjectsBefore, createdAt)
 	if err != nil {
