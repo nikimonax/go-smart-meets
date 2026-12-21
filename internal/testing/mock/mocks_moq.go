@@ -175,26 +175,26 @@ func (mock *MoqPasswordSecurity) VerifyCalls() []struct {
 	return calls
 }
 
-// Ensure that MoqTranscriptionClient does implement interfaces.TranscriptionClient.
+// Ensure that MoqSpeechClient does implement interfaces.SpeechClient.
 // If this is not the case, regenerate this file with mockery.
-var _ interfaces.TranscriptionClient = &MoqTranscriptionClient{}
+var _ interfaces.SpeechClient = &MoqSpeechClient{}
 
-// MoqTranscriptionClient is a mock implementation of interfaces.TranscriptionClient.
+// MoqSpeechClient is a mock implementation of interfaces.SpeechClient.
 //
-//	func TestSomethingThatUsesTranscriptionClient(t *testing.T) {
+//	func TestSomethingThatUsesSpeechClient(t *testing.T) {
 //
-//		// make and configure a mocked interfaces.TranscriptionClient
-//		mockedTranscriptionClient := &MoqTranscriptionClient{
+//		// make and configure a mocked interfaces.SpeechClient
+//		mockedSpeechClient := &MoqSpeechClient{
 //			TranscribeFunc: func(ctx context.Context, audio io.Reader) (io.ReadCloser, error) {
 //				panic("mock out the Transcribe method")
 //			},
 //		}
 //
-//		// use mockedTranscriptionClient in code that requires interfaces.TranscriptionClient
+//		// use mockedSpeechClient in code that requires interfaces.SpeechClient
 //		// and then make assertions.
 //
 //	}
-type MoqTranscriptionClient struct {
+type MoqSpeechClient struct {
 	// TranscribeFunc mocks the Transcribe method.
 	TranscribeFunc func(ctx context.Context, audio io.Reader) (io.ReadCloser, error)
 
@@ -212,9 +212,9 @@ type MoqTranscriptionClient struct {
 }
 
 // Transcribe calls TranscribeFunc.
-func (mock *MoqTranscriptionClient) Transcribe(ctx context.Context, audio io.Reader) (io.ReadCloser, error) {
+func (mock *MoqSpeechClient) Transcribe(ctx context.Context, audio io.Reader) (io.ReadCloser, error) {
 	if mock.TranscribeFunc == nil {
-		panic("MoqTranscriptionClient.TranscribeFunc: method is nil but TranscriptionClient.Transcribe was just called")
+		panic("MoqSpeechClient.TranscribeFunc: method is nil but SpeechClient.Transcribe was just called")
 	}
 	callInfo := struct {
 		Ctx   context.Context
@@ -232,8 +232,8 @@ func (mock *MoqTranscriptionClient) Transcribe(ctx context.Context, audio io.Rea
 // TranscribeCalls gets all the calls that were made to Transcribe.
 // Check the length with:
 //
-//	len(mockedTranscriptionClient.TranscribeCalls())
-func (mock *MoqTranscriptionClient) TranscribeCalls() []struct {
+//	len(mockedSpeechClient.TranscribeCalls())
+func (mock *MoqSpeechClient) TranscribeCalls() []struct {
 	Ctx   context.Context
 	Audio io.Reader
 } {

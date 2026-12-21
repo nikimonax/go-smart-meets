@@ -22,7 +22,7 @@ func TestNewBuild(t *testing.T) {
 	cfg.Cache.Host = "localhost"
 	cfg.Cache.Port = 6379
 	cfg.S3.BaseURL = "http://localhost:9000"
-	cfg.Whisper.BaseURL = "http://localhost:9003"
+	cfg.Speech.BaseURL = "http://localhost:9003"
 	cfg.LLM.BaseURL = "http://localhost:9004/v1"
 	cfg.LLM.Model = "test-model"
 	cfg.Auth.JWTSecret = "test-secret"

@@ -176,7 +176,7 @@ func TestTranscribeMeetingUseCase(t *testing.T) {
 			testLogger(),
 			newUnitOfWorkWith(hooks),
 			&mock.MoqObjectStorage{},
-			&mock.MoqTranscriptionClient{},
+			&mock.MoqSpeechClient{},
 			detector,
 			uploaderConfig,
 		)
@@ -204,7 +204,7 @@ func TestTranscribeMeetingUseCase(t *testing.T) {
 			testLogger(),
 			newUnitOfWorkWith(hooks),
 			&mock.MoqObjectStorage{},
-			&mock.MoqTranscriptionClient{},
+			&mock.MoqSpeechClient{},
 			detector,
 			uploaderConfig,
 		)
@@ -222,7 +222,7 @@ func TestTranscribeMeetingUseCase(t *testing.T) {
 
 		meeting, hooks := newMeetingWithAudio()
 
-		transcriber := &mock.MoqTranscriptionClient{
+		transcriber := &mock.MoqSpeechClient{
 			TranscribeFunc: func(
 				_ context.Context,
 				audio io.Reader,
@@ -267,7 +267,7 @@ func TestTranscribeMeetingUseCase(t *testing.T) {
 
 		transcribeErr := errors.New("whisper is down")
 
-		transcriber := &mock.MoqTranscriptionClient{
+		transcriber := &mock.MoqSpeechClient{
 			TranscribeFunc: func(
 				_ context.Context,
 				_ io.Reader,

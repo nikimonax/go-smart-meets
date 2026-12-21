@@ -85,7 +85,7 @@ func TestAppStartStop(t *testing.T) {
 	cfg.S3.AccessKey = "rustfsadmin"
 	cfg.S3.SecretKey = "rustfsadmin"
 	cfg.S3.UsePathStyle = true
-	cfg.Whisper.BaseURL = "http://localhost:9003"
+	cfg.Speech.BaseURL = "http://localhost:9003"
 	cfg.LLM.BaseURL = "http://localhost:9004/v1"
 	cfg.LLM.Model = "test-model"
 	cfg.Auth.JWTSecret = "test-secret"

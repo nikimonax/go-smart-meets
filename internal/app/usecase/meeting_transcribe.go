@@ -30,7 +30,7 @@ func NewTranscribeMeetingUseCase(
 	logger *slog.Logger,
 	uow interfaces.UnitOfWork,
 	objects interfaces.ObjectStorage,
-	transcript interfaces.TranscriptionClient,
+	transcript interfaces.SpeechClient,
 	detector interfaces.ContentTypeDetector,
 	uploaderConfig helper.UploaderConfig,
 ) *TranscribeMeetingUseCase {

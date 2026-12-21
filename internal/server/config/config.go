@@ -36,6 +36,8 @@ const (
 	DefaultOrphanCleanupOlderThan = time.Hour * 24
 
 	DefaultUploadMaxSize = 200 << 20 // 200 MiB
+
+	DefaultSpeechBaseURL = "http://localhost:9003"
 )
 
 type ListenConfig struct {
@@ -138,8 +140,12 @@ func (cfg *S3Config) ToAWS() (aws.Config, error) {
 	return config.LoadDefaultConfig(context.Background(), loadOpts...)
 }
 
-type WhisperConfig struct {
+type SpeechConfig struct {
 	HTTPClientConfig `koanf:",squash"`
+
+	// Mock selects the mock speech client instead of a real speech
+	// recognition backend, so no actual transcription is performed.
+	Mock bool `koanf:"mock"`
 }
 
 type LLMConfig struct {
@@ -199,7 +205,7 @@ type Config struct {
 	Database DatabaseConfig `koanf:"database"`
 	Cache    CacheConfig    `koanf:"cache"`
 	S3       S3Config       `koanf:"s3"`
-	Whisper  WhisperConfig  `koanf:"whisper"`
+	Speech   SpeechConfig   `koanf:"speech"`
 	LLM      LLMConfig      `koanf:"llm"`
 	Auth     AuthConfig     `koanf:"auth"`
 	Uploads  UploadsConfig  `koanf:"uploads"`
@@ -230,6 +236,11 @@ func NewDefaultConfig() *Config {
 		S3: S3Config{
 			Region: DefaultS3Region,
 			Bucket: DefaultS3Bucket,
+		},
+		Speech: SpeechConfig{
+			HTTPClientConfig: HTTPClientConfig{
+				BaseURL: DefaultSpeechBaseURL,
+			},
 		},
 		Auth: AuthConfig{
 			AccessTokenTTL:  DefaultAccessTokenTTL,

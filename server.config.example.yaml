@@ -33,7 +33,9 @@ s3:
   bucket: go-smart-meets
   use_path_style: true
 
-whisper:
+speech:
+  # use the mock speech client instead of a real speech recognition backend
+  # mock: true
   base_url: http://localhost:9003
 
 llm:

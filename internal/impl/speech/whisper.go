@@ -1,4 +1,4 @@
-package transcript
+package speech
 
 import (
 	"context"
@@ -119,7 +119,7 @@ type WhisperAdapter struct {
 	whisper *WhisperClient
 }
 
-// Transcribe implements [interfaces.TranscriptionClient].
+// Transcribe implements [interfaces.SpeechClient].
 func (adapter *WhisperAdapter) Transcribe(
 	ctx context.Context,
 	audio io.Reader,
@@ -127,7 +127,7 @@ func (adapter *WhisperAdapter) Transcribe(
 	return adapter.whisper.Inference(ctx, audio)
 }
 
-var _ interfaces.TranscriptionClient = (*WhisperAdapter)(nil)
+var _ interfaces.SpeechClient = (*WhisperAdapter)(nil)
 
 func NewWhisperAdapter(whisper *WhisperClient) *WhisperAdapter {
 	return &WhisperAdapter{whisper: whisper}

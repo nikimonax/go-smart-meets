@@ -14,13 +14,14 @@ packages:
       ContentTypeDetector:
       MeetingAgentClient:
       MeetingRepository:
+      ObjectRepository:
       ObjectStorage:
       PasswordSecurity:
       RefreshTokenStore:
       SearchStrategy:
       SummaryClient:
       TokenIssuer:
-      TranscriptionClient:
+      SpeechClient:
       UnitOfWork:
       UploadRepository:
       UserRepository:

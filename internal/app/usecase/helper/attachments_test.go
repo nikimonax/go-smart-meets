@@ -13,13 +13,13 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/impl/object"
 )
 
-type fakeTranscriptionClient struct {
+type fakeSpeechClient struct {
 	err error
 
 	result string
 }
 
-func (client *fakeTranscriptionClient) Transcribe(
+func (client *fakeSpeechClient) Transcribe(
 	_ context.Context,
 	audio io.Reader,
 ) (io.ReadCloser, error) {
@@ -59,7 +59,7 @@ func newTestUow(log *eventLog) *fakeUnitOfWork {
 	}
 }
 
-func transcribeConfigForTest(client *fakeTranscriptionClient) AttachmentProcessConfig {
+func transcribeConfigForTest(client *fakeSpeechClient) AttachmentProcessConfig {
 	return AttachmentProcessConfig{
 		Step:        domain.MeetingProcessTranscribeStep,
 		ContentType: "text/plain",
@@ -89,7 +89,7 @@ func TestAttachmentProcessorSuccess(t *testing.T) {
 	uow := newTestUow(log)
 	uow.meetings.byID[meeting.ID] = meeting
 
-	client := &fakeTranscriptionClient{result: "transcript: "}
+	client := &fakeSpeechClient{result: "transcript: "}
 	processor := newTestProcessor(uow, storage, transcribeConfigForTest(client))
 
 	err := processor.Execute(t.Context(), meeting.ID)
@@ -136,7 +136,7 @@ func TestAttachmentProcessorNoSource(t *testing.T) {
 	processor := newTestProcessor(
 		uow,
 		storage,
-		transcribeConfigForTest(&fakeTranscriptionClient{}),
+		transcribeConfigForTest(&fakeSpeechClient{}),
 	)
 
 	err := processor.Execute(t.Context(), meeting.ID)
@@ -172,7 +172,7 @@ func TestAttachmentProcessorTransformError(t *testing.T) {
 	uow.meetings.byID[meeting.ID] = meeting
 
 	transformErr := errors.New("asr unavailable")
-	client := &fakeTranscriptionClient{err: transformErr}
+	client := &fakeSpeechClient{err: transformErr}
 
 	processor := newTestProcessor(uow, storage, transcribeConfigForTest(client))
 
@@ -210,7 +210,7 @@ func TestAttachmentProcessorDownloadError(t *testing.T) {
 	processor := newTestProcessor(
 		uow,
 		storage,
-		transcribeConfigForTest(&fakeTranscriptionClient{}),
+		transcribeConfigForTest(&fakeSpeechClient{}),
 	)
 
 	err := processor.Execute(t.Context(), meeting.ID)
@@ -233,7 +233,7 @@ func TestAttachmentProcessorOnResult(t *testing.T) {
 	uow := newTestUow(log)
 	uow.meetings.byID[meeting.ID] = meeting
 
-	client := &fakeTranscriptionClient{result: "raw result"}
+	client := &fakeSpeechClient{result: "raw result"}
 
 	config := transcribeConfigForTest(client)
 	config.OnResult = func(
@@ -268,7 +268,7 @@ func TestAttachmentProcessorMeetingNotFound(t *testing.T) {
 	processor := newTestProcessor(
 		newTestUow(log),
 		storage,
-		transcribeConfigForTest(&fakeTranscriptionClient{}),
+		transcribeConfigForTest(&fakeSpeechClient{}),
 	)
 
 	err := processor.Execute(t.Context(), domain.NewMeetingID())

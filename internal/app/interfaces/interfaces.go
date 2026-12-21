@@ -15,7 +15,7 @@ type PasswordSecurity interface {
 	Verify(password, passwordHash string) (bool, error)
 }
 
-type TranscriptionClient interface {
+type SpeechClient interface {
 	Transcribe(ctx context.Context, audio io.Reader) (io.ReadCloser, error)
 }
 
