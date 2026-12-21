@@ -124,6 +124,7 @@ func providePgxObjectRepository(
 
 func provideUnitOfWork(
 	logger *slog.Logger,
+	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) (interfaces.UnitOfWork, error) {
 	// insert-only client
@@ -142,7 +143,11 @@ func provideUnitOfWork(
 			return repository.NewPgxMeetingRepository(logger, tx)
 		},
 		Background: func(tx pgx.Tx) interfaces.Background {
-			return background.NewPgxRiverBackground(client, tx)
+			return background.NewPgxRiverBackground(
+				client, tx, background.MeetingProcessSubmitParams{
+					MaxAttempts: cfg.Jobs.MeetingProcess.MaxAttempts,
+				},
+			)
 		},
 	}), nil
 }

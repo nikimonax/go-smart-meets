@@ -69,6 +69,15 @@ uploads:
   max_size: 209715200
 
 jobs:
+  # meeting audio processing (transcription + summary)
+  meeting_process:
+    # max time a single job attempt may run before River cancels its context
+    # (0 = River default, 1m); transcription of long meetings can take a
+    # while, so raise this as needed
+    timeout: 1h
+    # max job retries (0 = River default, 25)
+    max_attempts: 25
+
   # periodic cleanup of orphaned attachments
   orphan_cleanup:
     # how often the job runs

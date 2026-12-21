@@ -20,12 +20,22 @@ func (OrphanCleanupArgs) Kind() string {
 	return OrphanCleanupKind
 }
 
+type OrphanCleanupParams struct {
+	Timeout time.Duration
+}
+
 type OrphanCleanupWorker struct {
 	river.WorkerDefaults[OrphanCleanupArgs]
 
+	params OrphanCleanupParams
 	logger *slog.Logger
 
 	cleanup *usecase.OrphanCleanupUseCase
+}
+
+// Timeout implements [river.Worker[T]].
+func (worker *OrphanCleanupWorker) Timeout(*river.Job[OrphanCleanupArgs]) time.Duration {
+	return worker.params.Timeout
 }
 
 // Work implements [river.Worker[T]].
@@ -62,10 +72,12 @@ func (worker *OrphanCleanupWorker) AttachTo(workers *river.Workers) error {
 var _ river.Worker[OrphanCleanupArgs] = (*OrphanCleanupWorker)(nil)
 
 func NewOrphanCleanupWorker(
+	params OrphanCleanupParams,
 	logger *slog.Logger,
 	cleanup *usecase.OrphanCleanupUseCase,
 ) *OrphanCleanupWorker {
 	return &OrphanCleanupWorker{
+		params:  params,
 		logger:  logger.With("module", "worker", "worker", OrphanCleanupKind),
 		cleanup: cleanup,
 	}

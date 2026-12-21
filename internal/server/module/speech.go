@@ -31,7 +31,7 @@ func provideSpeechClient(
 
 	client := &http.Client{
 		Transport: speech.NewLoggingTransport(
-			logger.With("module", "transcription", "package", "whisper"),
+			logger.With("module", "transcription", "package", "speech"),
 			http.DefaultTransport,
 		),
 	}

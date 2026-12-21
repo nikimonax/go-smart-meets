@@ -22,6 +22,8 @@ func QueueModule() fx.Option {
 		fx.Provide(
 			worker.NewMeetingProcessWorker,
 			worker.NewOrphanCleanupWorker,
+			provideMeetingProcessWorkerParams,
+			provideOrphanCleanupWorkerParams,
 			provideRiverWorkers,
 			provideRiverClient,
 		),
@@ -36,6 +38,22 @@ func QueueModule() fx.Option {
 
 func provideRiverWorkers() *river.Workers {
 	return river.NewWorkers()
+}
+
+func provideMeetingProcessWorkerParams(
+	cfg *config.Config,
+) worker.MeetingProcessParams {
+	return worker.MeetingProcessParams{
+		Timeout: cfg.Jobs.MeetingProcess.Timeout,
+	}
+}
+
+func provideOrphanCleanupWorkerParams(
+	cfg *config.Config,
+) worker.OrphanCleanupParams {
+	return worker.OrphanCleanupParams{
+		Timeout: cfg.Jobs.OrphanCleanup.Timeout,
+	}
 }
 
 func provideRiverClient(

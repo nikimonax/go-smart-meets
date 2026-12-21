@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
@@ -25,16 +26,26 @@ func (MeetingProcessArgs) Kind() string {
 	return MeetingProcessKind
 }
 
+type MeetingProcessParams struct {
+	Timeout time.Duration
+}
+
 type MeetingProcessWorker struct {
 	river.WorkerDefaults[MeetingProcessArgs]
 	river.HookDefaults
 
+	params MeetingProcessParams
 	logger *slog.Logger
 
 	transcribe *usecase.TranscribeMeetingUseCase
 	summary    *usecase.SummaryMeetingUseCase
 
 	meetings interfaces.MeetingRepository
+}
+
+// Timeout implements [river.Worker[T]].
+func (worker *MeetingProcessWorker) Timeout(*river.Job[MeetingProcessArgs]) time.Duration {
+	return worker.params.Timeout
 }
 
 // Work implements [river.Worker[T]].
@@ -172,12 +183,14 @@ var _ river.Worker[MeetingProcessArgs] = (*MeetingProcessWorker)(nil)
 var _ rivertype.HookWorkEnd = (*MeetingProcessWorker)(nil)
 
 func NewMeetingProcessWorker(
+	params MeetingProcessParams,
 	logger *slog.Logger,
 	transcribe *usecase.TranscribeMeetingUseCase,
 	summary *usecase.SummaryMeetingUseCase,
 	meetings interfaces.MeetingRepository,
 ) *MeetingProcessWorker {
 	return &MeetingProcessWorker{
+		params:     params,
 		logger:     logger.With("module", "worker", "worker", MeetingProcessKind),
 		transcribe: transcribe,
 		summary:    summary,

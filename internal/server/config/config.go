@@ -35,6 +35,10 @@ const (
 	DefaultOrphanCleanupInterval  = time.Hour
 	DefaultOrphanCleanupOlderThan = time.Hour * 24
 
+	DefaultMeetingProcessTimeout = time.Hour
+
+	DefaultJobMaxAttempts = 25
+
 	DefaultUploadMaxSize = 200 << 20 // 200 MiB
 
 	DefaultSpeechBaseURL = "http://localhost:9003"
@@ -194,6 +198,11 @@ type JobConfig struct {
 	// MaxAttempts is the number of job attempts before it is considered
 	// failed; 0 falls back to the queue default (25).
 	MaxAttempts int `koanf:"max_attempts" validate:"gte=0"`
+
+	// Timeout is the maximum time a single job attempt is allowed to run
+	// before River cancels its context and the attempt fails (subject to
+	// retries); 0 falls back to the queue default (1 minute).
+	Timeout time.Duration `koanf:"timeout" validate:"gte=0"`
 }
 
 type PeriodicJobConfig struct {
@@ -202,6 +211,12 @@ type PeriodicJobConfig struct {
 	Interval time.Duration `koanf:"interval" validate:"required"`
 	// RunOnStart runs the job once immediately on startup.
 	RunOnStart bool `koanf:"run_on_start"`
+}
+
+// MeetingProcessConfig configures the background worker that processes
+// uploaded meeting audio.
+type MeetingProcessConfig struct {
+	JobConfig `koanf:",squash"`
 }
 
 // OrphanCleanupConfig deletes uploaded files not linked to any meeting.
@@ -213,7 +228,8 @@ type OrphanCleanupConfig struct {
 }
 
 type JobsConfig struct {
-	OrphanCleanup OrphanCleanupConfig `koanf:"orphan_cleanup"`
+	OrphanCleanup  OrphanCleanupConfig  `koanf:"orphan_cleanup"`
+	MeetingProcess MeetingProcessConfig `koanf:"meeting_process"`
 }
 
 type Config struct {
@@ -268,8 +284,20 @@ func NewDefaultConfig() *Config {
 			MaxSize: DefaultUploadMaxSize,
 		},
 		Jobs: JobsConfig{
+			MeetingProcess: MeetingProcessConfig{
+				JobConfig: JobConfig{
+					MaxAttempts: DefaultJobMaxAttempts,
+					Timeout:     DefaultMeetingProcessTimeout,
+				},
+			},
 			OrphanCleanup: OrphanCleanupConfig{
-				Interval:  DefaultOrphanCleanupInterval,
+				PeriodicJobConfig: PeriodicJobConfig{
+					JobConfig: JobConfig{
+						MaxAttempts: DefaultJobMaxAttempts,
+					},
+					Interval:   DefaultOrphanCleanupInterval,
+					RunOnStart: true,
+				},
 				OlderThan: DefaultOrphanCleanupOlderThan,
 			},
 		},
