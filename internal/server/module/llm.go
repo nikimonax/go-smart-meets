@@ -28,6 +28,13 @@ func provideSummaryClient(
 	logger *slog.Logger,
 	cfg *config.Config,
 ) (interfaces.SummaryClient, error) {
+	if cfg.LLM.Mock {
+		return summary.NewMockSummaryClient(
+			&summary.MockSummary,
+			summary.MockFailures,
+		), nil
+	}
+
 	options := []option.RequestOption{
 		option.WithBaseURL(cfg.LLM.BaseURL),
 	}
@@ -57,6 +64,13 @@ func provideMeetingAgent(
 	search interfaces.SearchStrategy,
 	cfg *config.Config,
 ) (interfaces.MeetingAgentClient, error) {
+	if cfg.LLM.Mock {
+		return agent.NewMockMeetingAgentClient(
+			agent.MockResponse,
+			agent.MockFailures,
+		), nil
+	}
+
 	return agent.NewMeetingAgent(
 		context.Background(),
 		agent.Deps{

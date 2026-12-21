@@ -151,6 +151,9 @@ type SpeechConfig struct {
 type LLMConfig struct {
 	HTTPClientConfig `koanf:",squash"`
 
+	// Mock selects the mock summary client instead of a real LLM backend,
+	// so no actual summarization is performed.
+	Mock   bool   `koanf:"mock"`
 	APIKey string `koanf:"api_key"`
 	Model  string `koanf:"model"   validate:"required"`
 }

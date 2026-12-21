@@ -39,6 +39,8 @@ speech:
   base_url: http://localhost:9003
 
 llm:
+  # use the mock summary client instead of a real LLM backend
+  # mock: true
   base_url: http://localhost:9004/v1
   # api_key: ...
   model: Qwen/Qwen3.5-9B
