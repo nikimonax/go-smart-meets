@@ -12,8 +12,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/aws/smithy-go"
 )
 
 type S3ObjectStorageConfig struct {
@@ -42,7 +40,7 @@ func (storage *S3ObjectStorage) Upload(
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	return &dto.ObjectUploadResult{
@@ -63,13 +61,7 @@ func (storage *S3ObjectStorage) Download(
 	})
 
 	if err != nil {
-		var apiErr smithy.APIError
-		if errors.As(err, &apiErr) &&
-			(apiErr.ErrorCode() == "NoSuchKey" || apiErr.ErrorCode() == "NotFound") {
-			return nil, interfaces.ErrNotFound
-		}
-
-		return nil, err
+		return nil, mapError(err)
 	}
 
 	return &dto.ObjectDownloadResult{
@@ -87,7 +79,7 @@ func (storage *S3ObjectStorage) Delete(
 		Key:    (*string)(&key),
 	})
 
-	return err
+	return mapError(err)
 }
 
 func (storage *S3ObjectStorage) EnsureBucketExists(ctx context.Context) error {
@@ -99,8 +91,7 @@ func (storage *S3ObjectStorage) EnsureBucketExists(ctx context.Context) error {
 		return nil
 	}
 
-	var notFound *types.NotFound
-	if !errors.As(err, &notFound) {
+	if !errors.Is(mapError(err), interfaces.ErrNotFound) {
 		return err
 	}
 

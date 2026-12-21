@@ -51,6 +51,7 @@ type ObjectStorage interface {
 		params *dto.ObjectDownloadParams,
 	) (*dto.ObjectDownloadResult, error)
 	// Delete removes the object from the bucket.
+	// Delete returns [ErrNotFound] if the object does not exist.
 	Delete(ctx context.Context, key domain.ObjectKey) error
 }
 
@@ -115,6 +116,15 @@ type UploadRepository interface {
 	Delete(ctx context.Context, id domain.UploadID) error
 }
 
+type ObjectRepository interface {
+	// ListOrphanBefore returns keys of object rows created before the
+	// given time that are no longer referenced by any meeting
+	// attachment.
+	ListOrphanBefore(ctx context.Context, before time.Time) ([]domain.ObjectKey, error)
+	// Delete removes the object row.
+	Delete(ctx context.Context, key domain.ObjectKey) error
+}
+
 type MeetingRepository interface {
 	Add(ctx context.Context, meeting *domain.Meeting) error
 	// Get returns [ErrNotFound] if the meeting does not exist.
@@ -130,9 +140,9 @@ type MeetingRepository interface {
 	List(ctx context.Context, userID domain.UserID) ([]*domain.MeetingInfo, error)
 	Save(ctx context.Context, meeting *domain.Meeting) error
 	// Delete removes the meeting row; its attachments are removed by
-	// the database cascade. The object rows referenced by the removed
-	// attachments are deleted as well, unless they are still referenced
-	// by another meeting.
+	// the database cascade. The objects they pointed to become orphans:
+	// they are removed from the database and the storage later by the
+	// orphan cleanup job.
 	Delete(ctx context.Context, id domain.MeetingID) error
 }
 

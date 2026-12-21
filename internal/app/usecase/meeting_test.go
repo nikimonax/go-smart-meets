@@ -396,6 +396,31 @@ func TestDeleteMeetingUseCase(t *testing.T) {
 		}
 	})
 
+	t.Run("missing objects do not fail the purge", func(t *testing.T) {
+		t.Parallel()
+
+		meeting, meetings := newMeeting()
+
+		objects := newFakeObjects()
+		objects.objects["audio-key"] = []byte{}
+
+		uow := newFakeUow()
+		uow.meetings = meetings
+
+		usecase := NewDeleteMeetingUseCase(testLogger(), uow, objects)
+
+		if err := usecase.Execute(t.Context(), dto.DeleteMeeting{
+			UserID:    user,
+			MeetingID: meeting.ID,
+		}); err != nil {
+			t.Fatalf("Execute: %v, want the deletion to succeed", err)
+		}
+
+		if len(objects.deleted) != 1 || objects.deleted[0] != "audio-key" {
+			t.Errorf("deleted objects = %v, want [audio-key]", objects.deleted)
+		}
+	})
+
 	t.Run("a storage failure does not fail the request", func(t *testing.T) {
 		t.Parallel()
 
@@ -543,97 +568,234 @@ func TestRetryMeetingUseCase(t *testing.T) {
 func TestOrphanCleanupUseCase(t *testing.T) {
 	t.Parallel()
 
-	newCleanup := func(t *testing.T) (*OrphanCleanupUseCase, *fakeUploads, *fakeObjects) {
-		t.Helper()
+	t.Run("removes only stale pending uploads", testOrphanCleanupStaleUploads)
+	t.Run("completed uploads are never touched", testOrphanCleanupKeepsCompleted)
+	t.Run(
+		"an upload without the object in the storage is still removed",
+		testOrphanCleanupMissingObject,
+	)
+	t.Run("a failing delete does not block the whole cycle", testOrphanCleanupFailingDelete)
+	t.Run("removes orphan object rows", testOrphanCleanupOrphanObjects)
+	t.Run(
+		"a failing orphan object delete does not block the rest",
+		testOrphanCleanupFailingObjectDelete,
+	)
+}
 
-		uploads := newFakeUploads()
-		objects := newFakeObjects()
+func newOrphanCleanup(
+	t *testing.T,
+) (*OrphanCleanupUseCase, *fakeUploads, *fakeObjects, *fakeObjectRows) {
+	t.Helper()
 
-		return NewOrphanCleanupUseCase(testLogger(), objects, uploads), uploads, objects
+	uploads := newFakeUploads()
+	objects := newFakeObjects()
+	objectRows := newFakeObjectRows()
+
+	return NewOrphanCleanupUseCase(
+		testLogger(), objects, uploads, objectRows,
+	), uploads, objects, objectRows
+}
+
+func seedStaleUpload(
+	uploads *fakeUploads,
+	objects *fakeObjects,
+	key string,
+	age time.Duration,
+) *domain.ObjectUpload {
+	upload := domain.NewObjectUpload(key)
+	upload.CreatedAt = time.Now().Add(-age)
+	uploads.byID[upload.ID] = upload
+	objects.objects[key] = []byte{}
+
+	return upload
+}
+
+func seedObjectRow(
+	objects *fakeObjects,
+	objectRows *fakeObjectRows,
+	key domain.ObjectKey,
+	age time.Duration,
+) {
+	objectRows.rows[key] = time.Now().Add(-age)
+	objects.objects[key] = []byte{}
+}
+
+func testOrphanCleanupStaleUploads(t *testing.T) {
+	t.Parallel()
+
+	usecase, uploads, objects, objectRows := newOrphanCleanup(t)
+
+	stale := seedStaleUpload(uploads, objects, "stale-key", 48*time.Hour)
+	seedStaleUpload(uploads, objects, "fresh-key", time.Minute)
+
+	if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
+		t.Fatalf("Execute: %v", err)
 	}
 
-	seed := func(uploads *fakeUploads, key string, age time.Duration) *domain.ObjectUpload {
-		upload := domain.NewObjectUpload(key)
-		upload.CreatedAt = time.Now().Add(-age)
-		uploads.byID[upload.ID] = upload
-
-		return upload
+	if len(objects.deleted) != 1 || objects.deleted[0] != "stale-key" {
+		t.Errorf("deleted = %v, want [stale-key]", objects.deleted)
 	}
 
-	t.Run("removes only stale pending uploads", func(t *testing.T) {
-		t.Parallel()
+	if _, ok := uploads.byID[stale.ID]; ok {
+		t.Error("the stale upload row was not removed")
+	}
 
-		usecase, uploads, objects := newCleanup(t)
+	if _, ok := objects.objects["fresh-key"]; !ok {
+		t.Error("the fresh object was removed")
+	}
 
-		stale := seed(uploads, "stale-key", 48*time.Hour)
-		fresh := seed(uploads, "fresh-key", time.Minute)
+	if len(objectRows.deleted) != 0 {
+		t.Errorf("object rows deleted = %v, want none", objectRows.deleted)
+	}
+}
 
-		if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
-			t.Fatalf("Execute: %v", err)
-		}
+func testOrphanCleanupKeepsCompleted(t *testing.T) {
+	t.Parallel()
 
-		if len(objects.deleted) != 1 || objects.deleted[0] != "stale-key" {
-			t.Errorf("deleted = %v, want [stale-key]", objects.deleted)
-		}
+	usecase, uploads, objects, _ := newOrphanCleanup(t)
 
-		if _, ok := uploads.byID[stale.ID]; ok {
-			t.Error("the stale upload row was not removed")
-		}
+	completed := domain.NewObjectUpload("completed-key")
+	completed.CreatedAt = time.Now().Add(-72 * time.Hour)
 
-		if _, ok := uploads.byID[fresh.ID]; !ok {
-			t.Error("the fresh upload row was removed")
-		}
-	})
+	if err := completed.MarkCompleted(); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
 
-	t.Run("completed uploads are never touched", func(t *testing.T) {
-		t.Parallel()
+	uploads.byID[completed.ID] = completed
 
-		usecase, uploads, objects := newCleanup(t)
+	if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
 
-		completed := domain.NewObjectUpload("completed-key")
-		completed.CreatedAt = time.Now().Add(-72 * time.Hour)
+	if len(objects.deleted) != 0 {
+		t.Errorf("deleted = %v, want none", objects.deleted)
+	}
+}
 
-		if err := completed.MarkCompleted(); err != nil {
-			t.Fatalf("seed: %v", err)
-		}
+func testOrphanCleanupMissingObject(t *testing.T) {
+	t.Parallel()
 
-		uploads.byID[completed.ID] = completed
+	usecase, uploads, objects, _ := newOrphanCleanup(t)
 
-		if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
-			t.Fatalf("Execute: %v", err)
-		}
+	// the upload row was created, but the content never reached the
+	// storage (e.g. a crash in between): the storage reports the
+	// missing object, but the cleanup still removes the row
+	missing := seedStaleUpload(uploads, objects, "missing-key", 48*time.Hour)
+	delete(objects.objects, "missing-key")
 
-		if len(objects.deleted) != 0 {
-			t.Errorf("deleted = %v, want none", objects.deleted)
-		}
-	})
+	if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
 
-	t.Run("KNOWN ISSUE: one failing delete blocks the whole cycle", func(t *testing.T) {
-		t.Parallel()
+	if _, ok := uploads.byID[missing.ID]; ok {
+		t.Error("the upload row was not removed")
+	}
 
-		usecase, uploads, objects := newCleanup(t)
+	if len(objects.deleted) != 0 {
+		t.Errorf("deleted = %v, want none", objects.deleted)
+	}
+}
 
-		seed(uploads, "broken-key", 48*time.Hour)
-		seed(uploads, "good-key", 48*time.Hour)
+func testOrphanCleanupFailingDelete(t *testing.T) {
+	t.Parallel()
 
-		// emulates a storage failure: the cleanup stops on the first
-		// error and never reaches the remaining uploads
-		objects.deleteErr = errors.New("storage unavailable")
+	usecase, uploads, objects, _ := newOrphanCleanup(t)
 
-		err := usecase.Execute(t.Context(), 24*time.Hour)
+	seedStaleUpload(uploads, objects, "broken-key", 48*time.Hour)
+	good := seedStaleUpload(uploads, objects, "good-key", 48*time.Hour)
 
-		if !errors.Is(err, objects.deleteErr) {
-			t.Fatalf("Execute: %v, want %v", err, objects.deleteErr)
-		}
+	// emulates a permanent failure on a single object: the cleanup
+	// logs the error, keeps the failed upload row and continues with
+	// the remaining uploads
+	storageErr := errors.New("storage unavailable")
+	objects.deleteErrFor["broken-key"] = storageErr
 
-		if len(objects.deleted) != 0 {
-			t.Errorf("deleted = %v, want none before the error", objects.deleted)
-		}
+	err := usecase.Execute(t.Context(), 24*time.Hour)
 
-		if len(uploads.byID) != 2 {
-			t.Errorf("upload rows left = %d, want 2", len(uploads.byID))
-		}
-	})
+	if !errors.Is(err, storageErr) {
+		t.Fatalf("Execute: %v, want %v", err, storageErr)
+	}
+
+	if len(objects.deleted) != 1 || objects.deleted[0] != "good-key" {
+		t.Errorf("deleted = %v, want [good-key]", objects.deleted)
+	}
+
+	if len(uploads.byID) != 1 {
+		t.Errorf("upload rows left = %d, want 1 (the failed one)", len(uploads.byID))
+	}
+
+	if _, ok := uploads.byID[good.ID]; ok {
+		t.Error("the good upload row was not removed")
+	}
+}
+
+func testOrphanCleanupOrphanObjects(t *testing.T) {
+	t.Parallel()
+
+	usecase, uploads, objects, objectRows := newOrphanCleanup(t)
+
+	seedStaleUpload(uploads, objects, "stale-upload-key", 48*time.Hour)
+
+	// the object of a replaced attachment: nobody references it
+	// anymore and it is old enough to be cleaned up
+	seedObjectRow(objects, objectRows, "orphan-key", 48*time.Hour)
+
+	// still referenced by a meeting attachment
+	seedObjectRow(objects, objectRows, "referenced-key", 48*time.Hour)
+	objectRows.referenced["referenced-key"] = true
+
+	// orphan, but created too recently
+	seedObjectRow(objects, objectRows, "fresh-orphan-key", time.Minute)
+
+	if err := usecase.Execute(t.Context(), 24*time.Hour); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	if len(objects.deleted) != 2 || objects.deleted[0] != "stale-upload-key" {
+		t.Errorf("deleted = %v, want [stale-upload-key orphan-key]", objects.deleted)
+	}
+
+	if len(objectRows.deleted) != 1 || objectRows.deleted[0] != "orphan-key" {
+		t.Errorf("object rows deleted = %v, want [orphan-key]", objectRows.deleted)
+	}
+
+	if _, ok := objectRows.rows["referenced-key"]; !ok {
+		t.Error("the referenced object row was removed")
+	}
+
+	if _, ok := objectRows.rows["fresh-orphan-key"]; !ok {
+		t.Error("the fresh orphan object row was removed")
+	}
+}
+
+func testOrphanCleanupFailingObjectDelete(t *testing.T) {
+	t.Parallel()
+
+	usecase, _, objects, objectRows := newOrphanCleanup(t)
+
+	seedObjectRow(objects, objectRows, "broken-orphan-key", 48*time.Hour)
+	seedObjectRow(objects, objectRows, "good-orphan-key", 48*time.Hour)
+
+	storageErr := errors.New("storage unavailable")
+	objects.deleteErrFor["broken-orphan-key"] = storageErr
+
+	err := usecase.Execute(t.Context(), 24*time.Hour)
+
+	if !errors.Is(err, storageErr) {
+		t.Fatalf("Execute: %v, want %v", err, storageErr)
+	}
+
+	if len(objects.deleted) != 1 || objects.deleted[0] != "good-orphan-key" {
+		t.Errorf("deleted = %v, want [good-orphan-key]", objects.deleted)
+	}
+
+	if len(objectRows.deleted) != 1 || objectRows.deleted[0] != "good-orphan-key" {
+		t.Errorf("object rows deleted = %v, want [good-orphan-key]", objectRows.deleted)
+	}
+
+	if _, ok := objectRows.rows["broken-orphan-key"]; !ok {
+		t.Error("the failed orphan object row was removed")
+	}
 }
 
 func newCreateMeetingUsecase() (*CreateMeetingUseCase, *fakeUow, *fakeObjects) {

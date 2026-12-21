@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
@@ -45,12 +46,9 @@ func (usecase *DeleteMeetingUseCase) Execute(
 		return err
 	}
 
-	// The database row is gone at this point: purge the stored objects
-	// best-effort, so a storage failure does not fail the request — a
-	// leftover object is harmless, whereas failing the request would
-	// leave the user unable to delete the meeting at all.
 	for _, key := range keys {
-		if err := usecase.objects.Delete(ctx, key); err != nil {
+		if err := usecase.objects.Delete(ctx, key); err != nil &&
+			!errors.Is(err, interfaces.ErrNotFound) {
 			usecase.logger.WarnContext(ctx, "failed to delete meeting object",
 				"meeting_id", data.MeetingID,
 				"object_key", key,

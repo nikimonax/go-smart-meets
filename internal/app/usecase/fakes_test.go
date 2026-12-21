@@ -522,13 +522,20 @@ type fakeObjects struct {
 	uploadErr error
 	deleteErr error
 
+	// deleteErrFor emulates a permanent failure on a single object
+	// while the storage is otherwise healthy
+	deleteErrFor map[domain.ObjectKey]error
+
 	objects map[domain.ObjectKey][]byte
 
 	deleted []domain.ObjectKey
 }
 
 func newFakeObjects() *fakeObjects {
-	return &fakeObjects{objects: make(map[domain.ObjectKey][]byte)}
+	return &fakeObjects{
+		deleteErrFor: make(map[domain.ObjectKey]error),
+		objects:      make(map[domain.ObjectKey][]byte),
+	}
 }
 
 func (storage *fakeObjects) Upload(
@@ -560,12 +567,75 @@ func (storage *fakeObjects) Download(
 }
 
 func (storage *fakeObjects) Delete(_ context.Context, key domain.ObjectKey) error {
+	if err, ok := storage.deleteErrFor[key]; ok {
+		return err
+	}
+
 	if storage.deleteErr != nil {
 		return storage.deleteErr
 	}
 
+	if _, ok := storage.objects[key]; !ok {
+		return interfaces.ErrNotFound
+	}
+
 	delete(storage.objects, key)
 	storage.deleted = append(storage.deleted, key)
+
+	return nil
+}
+
+// fakeObjectRows emulates the orphan object rows query: `referenced`
+// holds the keys the fake meeting attachments still point to.
+type fakeObjectRows struct {
+	rows       map[domain.ObjectKey]time.Time
+	referenced map[domain.ObjectKey]bool
+
+	listErr   error
+	deleteErr error
+
+	deleted []domain.ObjectKey
+}
+
+func newFakeObjectRows() *fakeObjectRows {
+	return &fakeObjectRows{
+		rows:       make(map[domain.ObjectKey]time.Time),
+		referenced: make(map[domain.ObjectKey]bool),
+	}
+}
+
+func (rows *fakeObjectRows) ListOrphanBefore(
+	_ context.Context,
+	before time.Time,
+) ([]domain.ObjectKey, error) {
+	if rows.listErr != nil {
+		return nil, rows.listErr
+	}
+
+	var result []domain.ObjectKey
+
+	for key, createdAt := range rows.rows {
+		if rows.referenced[key] {
+			continue
+		}
+
+		if createdAt.IsZero() || !createdAt.Before(before) {
+			continue
+		}
+
+		result = append(result, key)
+	}
+
+	return result, nil
+}
+
+func (rows *fakeObjectRows) Delete(_ context.Context, key domain.ObjectKey) error {
+	if rows.deleteErr != nil {
+		return rows.deleteErr
+	}
+
+	delete(rows.rows, key)
+	rows.deleted = append(rows.deleted, key)
 
 	return nil
 }

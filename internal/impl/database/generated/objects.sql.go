@@ -12,6 +12,53 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 )
 
+const deleteObject = `-- name: DeleteObject :exec
+DELETE FROM objects
+WHERE key = $1
+`
+
+func (q *Queries) DeleteObject(ctx context.Context, key domain.ObjectKey) error {
+	_, err := q.db.Exec(ctx, deleteObject, key)
+	return err
+}
+
+const selectOrphanObjectsBefore = `-- name: SelectOrphanObjectsBefore :many
+SELECT o.key
+FROM objects AS o
+WHERE o.created_at < $1
+  AND NOT EXISTS (
+    SELECT 1
+    FROM meeting_attachments AS a
+    WHERE a.object_key = o.key
+  )
+`
+
+// SelectOrphanObjectsBefore returns keys of object rows created before
+// the given time that are no longer referenced by any meeting
+// attachment: object rows are only created in the same transaction
+// that attaches them to a meeting, so such rows belong to attachments
+// replaced or deleted since then and their storage objects are safe to
+// remove.
+func (q *Queries) SelectOrphanObjectsBefore(ctx context.Context, createdAt pgtype.Timestamptz) ([]domain.ObjectKey, error) {
+	rows, err := q.db.Query(ctx, selectOrphanObjectsBefore, createdAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []domain.ObjectKey
+	for rows.Next() {
+		var key domain.ObjectKey
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		items = append(items, key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertObject = `-- name: UpsertObject :exec
 INSERT INTO objects (
 	id,

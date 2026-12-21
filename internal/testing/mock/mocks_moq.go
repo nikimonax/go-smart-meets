@@ -1606,6 +1606,128 @@ func (mock *MoqUploadRepository) SaveCalls() []struct {
 	return calls
 }
 
+// Ensure that MoqObjectRepository does implement interfaces.ObjectRepository.
+// If this is not the case, regenerate this file with mockery.
+var _ interfaces.ObjectRepository = &MoqObjectRepository{}
+
+// MoqObjectRepository is a mock implementation of interfaces.ObjectRepository.
+//
+//	func TestSomethingThatUsesObjectRepository(t *testing.T) {
+//
+//		// make and configure a mocked interfaces.ObjectRepository
+//		mockedObjectRepository := &MoqObjectRepository{
+//			DeleteFunc: func(ctx context.Context, key domain.ObjectKey) error {
+//				panic("mock out the Delete method")
+//			},
+//			ListOrphanBeforeFunc: func(ctx context.Context, before time.Time) ([]domain.ObjectKey, error) {
+//				panic("mock out the ListOrphanBefore method")
+//			},
+//		}
+//
+//		// use mockedObjectRepository in code that requires interfaces.ObjectRepository
+//		// and then make assertions.
+//
+//	}
+type MoqObjectRepository struct {
+	// DeleteFunc mocks the Delete method.
+	DeleteFunc func(ctx context.Context, key domain.ObjectKey) error
+
+	// ListOrphanBeforeFunc mocks the ListOrphanBefore method.
+	ListOrphanBeforeFunc func(ctx context.Context, before time.Time) ([]domain.ObjectKey, error)
+
+	// calls tracks calls to the methods.
+	calls struct {
+		// Delete holds details about calls to the Delete method.
+		Delete []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Key is the key argument value.
+			Key domain.ObjectKey
+		}
+		// ListOrphanBefore holds details about calls to the ListOrphanBefore method.
+		ListOrphanBefore []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Before is the before argument value.
+			Before time.Time
+		}
+	}
+	lockDelete           sync.RWMutex
+	lockListOrphanBefore sync.RWMutex
+}
+
+// Delete calls DeleteFunc.
+func (mock *MoqObjectRepository) Delete(ctx context.Context, key domain.ObjectKey) error {
+	if mock.DeleteFunc == nil {
+		panic("MoqObjectRepository.DeleteFunc: method is nil but ObjectRepository.Delete was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Key domain.ObjectKey
+	}{
+		Ctx: ctx,
+		Key: key,
+	}
+	mock.lockDelete.Lock()
+	mock.calls.Delete = append(mock.calls.Delete, callInfo)
+	mock.lockDelete.Unlock()
+	return mock.DeleteFunc(ctx, key)
+}
+
+// DeleteCalls gets all the calls that were made to Delete.
+// Check the length with:
+//
+//	len(mockedObjectRepository.DeleteCalls())
+func (mock *MoqObjectRepository) DeleteCalls() []struct {
+	Ctx context.Context
+	Key domain.ObjectKey
+} {
+	var calls []struct {
+		Ctx context.Context
+		Key domain.ObjectKey
+	}
+	mock.lockDelete.RLock()
+	calls = mock.calls.Delete
+	mock.lockDelete.RUnlock()
+	return calls
+}
+
+// ListOrphanBefore calls ListOrphanBeforeFunc.
+func (mock *MoqObjectRepository) ListOrphanBefore(ctx context.Context, before time.Time) ([]domain.ObjectKey, error) {
+	if mock.ListOrphanBeforeFunc == nil {
+		panic("MoqObjectRepository.ListOrphanBeforeFunc: method is nil but ObjectRepository.ListOrphanBefore was just called")
+	}
+	callInfo := struct {
+		Ctx    context.Context
+		Before time.Time
+	}{
+		Ctx:    ctx,
+		Before: before,
+	}
+	mock.lockListOrphanBefore.Lock()
+	mock.calls.ListOrphanBefore = append(mock.calls.ListOrphanBefore, callInfo)
+	mock.lockListOrphanBefore.Unlock()
+	return mock.ListOrphanBeforeFunc(ctx, before)
+}
+
+// ListOrphanBeforeCalls gets all the calls that were made to ListOrphanBefore.
+// Check the length with:
+//
+//	len(mockedObjectRepository.ListOrphanBeforeCalls())
+func (mock *MoqObjectRepository) ListOrphanBeforeCalls() []struct {
+	Ctx    context.Context
+	Before time.Time
+} {
+	var calls []struct {
+		Ctx    context.Context
+		Before time.Time
+	}
+	mock.lockListOrphanBefore.RLock()
+	calls = mock.calls.ListOrphanBefore
+	mock.lockListOrphanBefore.RUnlock()
+	return calls
+}
+
 // Ensure that MoqMeetingRepository does implement interfaces.MeetingRepository.
 // If this is not the case, regenerate this file with mockery.
 var _ interfaces.MeetingRepository = &MoqMeetingRepository{}

@@ -193,10 +193,10 @@ func TestPgxUploadRepository(t *testing.T) {
 	owner := newUser(t, ctx, users)
 
 	// an anonymous upload is allowed (created_by is nullable)
-	anonymous := domain.NewObjectUpload(domain.NewObjectKey())
+	anonymous := domain.NewObjectUpload(domain.NewAttachmentKey())
 	require.NoError(t, uploads.Add(ctx, anonymous))
 
-	owned := domain.NewUserObjectUpload(domain.NewObjectKey(), owner.ID)
+	owned := domain.NewUserObjectUpload(domain.NewAttachmentKey(), owner.ID)
 	require.NoError(t, uploads.Add(ctx, owned))
 
 	// duplicate object keys are rejected
@@ -268,7 +268,7 @@ func TestPgxMeetingRepository(t *testing.T) {
 	owner := newUser(t, ctx, users)
 
 	audio := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "audio/mpeg",
 		Size:        42,
 		SHA256:      "0f4b2f5b4f2f4d5a5e1c1b1a1b1c1d1e1f2a3b4c5d6e7f8091a2b3c4d5e6f7081",
@@ -332,7 +332,7 @@ func TestPgxMeetingRepositorySave(t *testing.T) {
 	owner := newUser(t, ctx, users)
 
 	audio := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "audio/mpeg",
 		Size:        42,
 		SHA256:      "0f4b2f5b4f2f4d5a5e1c1b1a1b1c1d1e1f2a3b4c5d6e7f8091a2b3c4d5e6f7081",
@@ -348,7 +348,7 @@ func TestPgxMeetingRepositorySave(t *testing.T) {
 	require.NoError(t, repo.Save(ctx, meeting))
 
 	transcription := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "application/json",
 		Size:        7,
 		SHA256:      "d1a2b3c4d5e6f70891a2b3c4d5e6f7081f2a3b4c5d6e7f8091a2b3c4d5e6f7082",
@@ -384,11 +384,12 @@ func TestPgxMeetingRepositoryDelete(t *testing.T) {
 
 	users := repository.NewPgxUserRepository(db)
 	repo := repository.NewPgxMeetingRepository(logger, db)
+	objects := repository.NewPgxObjectRepository(db)
 
 	owner := newUser(t, ctx, users)
 
 	audio := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "audio/mpeg",
 		Size:        42,
 		SHA256:      "0f4b2f5b4f2f4d5a5e1c1b1a1b1c1d1e1f2a3b4c5d6e7f8091a2b3c4d5e6f7081",
@@ -428,7 +429,15 @@ func TestPgxMeetingRepositoryDelete(t *testing.T) {
 	_, err = repo.Get(ctx, second.ID)
 	assert.ErrorIs(t, err, interfaces.ErrNotFound)
 
-	// no meeting references the object anymore: it is gone
+	// no meeting references the object anymore: the object row becomes
+	// an orphan and is cleaned up by the orphan cleanup job, not here
+	assert.EqualValues(t, 1, objectsWithKey(t, ctx, audio.Key))
+
+	orphans, err := objects.ListOrphanBefore(ctx, time.Now())
+	require.NoError(t, err)
+	assert.Contains(t, orphans, audio.Key)
+
+	require.NoError(t, objects.Delete(ctx, audio.Key))
 	assert.EqualValues(t, 0, objectsWithKey(t, ctx, audio.Key))
 }
 
@@ -444,7 +453,7 @@ func TestPgxMeetingRepositoryAttachmentsOverwrite(t *testing.T) {
 	owner := newUser(t, ctx, users)
 
 	audio := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "audio/mpeg",
 		Size:        42,
 		SHA256:      "0f4b2f5b4f2f4d5a5e1c1b1a1b1c1d1e1f2a3b4c5d6e7f8091a2b3c4d5e6f7081",
@@ -457,7 +466,7 @@ func TestPgxMeetingRepositoryAttachmentsOverwrite(t *testing.T) {
 	// one kind per meeting: saving the same kind again replaces the
 	// attachment
 	replacement := domain.ObjectMetadata{
-		Key:         domain.NewObjectKey(),
+		Key:         domain.NewAttachmentKey(),
 		ContentType: "audio/ogg",
 		Size:        1,
 		SHA256:      "d1a2b3c4d5e6f70891a2b3c4d5e6f7081f2a3b4c5d6e7f8091a2b3c4d5e6f7082",
@@ -474,7 +483,15 @@ func TestPgxMeetingRepositoryAttachmentsOverwrite(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, replacement, metadata)
 
-	// only one audio attachment row remains for the meeting
+	// only one audio attachment row remains for the meeting; the
+	// replaced object row becomes an orphan for the orphan cleanup job
 	assert.EqualValues(t, 1, objectsWithKey(t, ctx, audio.Key))
 	assert.EqualValues(t, 1, objectsWithKey(t, ctx, replacement.Key))
+
+	objects := repository.NewPgxObjectRepository(db)
+
+	orphans, err := objects.ListOrphanBefore(ctx, time.Now())
+	require.NoError(t, err)
+	assert.Contains(t, orphans, audio.Key)
+	assert.NotContains(t, orphans, replacement.Key)
 }

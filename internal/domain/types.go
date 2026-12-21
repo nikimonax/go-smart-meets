@@ -41,6 +41,8 @@ const (
 	AttachmentKindSummary       AttachmentKind = "summary"
 )
 
+const AttachmentKeyPrefix = "attachment/"
+
 func NewUserID() UserID {
 	return uuid.New()
 }
@@ -49,8 +51,8 @@ func NewUploadID() UploadID {
 	return uuid.New()
 }
 
-func NewObjectKey() ObjectKey {
-	return uuid.New().String()
+func NewAttachmentKey() ObjectKey {
+	return AttachmentKeyPrefix + uuid.New().String()
 }
 
 func NewMeetingID() MeetingID {

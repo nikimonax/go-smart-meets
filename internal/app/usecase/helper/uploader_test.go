@@ -439,6 +439,12 @@ func TestUploadSuccess(t *testing.T) {
 		t.Errorf("attached metadata = %+v", attached)
 	}
 
+	// attachment keys are prefixed, so application-owned objects can be
+	// told apart from other files in the bucket
+	if !strings.HasPrefix(string(attached.Key), domain.AttachmentKeyPrefix) {
+		t.Errorf("attached key = %q, want %q prefix", attached.Key, domain.AttachmentKeyPrefix)
+	}
+
 	if attached.SHA256 == "" {
 		t.Error("attached metadata has an empty sha256")
 	}

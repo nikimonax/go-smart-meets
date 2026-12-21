@@ -54,7 +54,7 @@ func (uploader *Uploader) Upload(
 	) error,
 ) error {
 	var (
-		objectKey = domain.NewObjectKey()
+		objectKey = domain.NewAttachmentKey()
 		uploadID  domain.UploadID
 	)
 

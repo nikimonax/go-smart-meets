@@ -37,6 +37,7 @@ func UseCaseModule() fx.Option {
 			providePgxUserRepository,
 			providePgxMeetingRepository,
 			providePgxUploadRepository,
+			providePgxObjectRepository,
 			provideUnitOfWork,
 		),
 		fx.Provide(
@@ -113,6 +114,12 @@ func providePgxUploadRepository(
 	pool *pgxpool.Pool,
 ) interfaces.UploadRepository {
 	return repository.NewPgxUploadRepository(pool)
+}
+
+func providePgxObjectRepository(
+	pool *pgxpool.Pool,
+) interfaces.ObjectRepository {
+	return repository.NewPgxObjectRepository(pool)
 }
 
 func provideUnitOfWork(

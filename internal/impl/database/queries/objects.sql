@@ -13,3 +13,18 @@ INSERT INTO objects (
 	$5  -- content_sha256
 )
 ON CONFLICT (key) DO NOTHING;
+
+
+-- name: SelectOrphanObjectsBefore :many
+SELECT o.key
+FROM objects AS o
+WHERE o.created_at < $1
+  AND NOT EXISTS (
+    SELECT 1
+    FROM meeting_attachments AS a
+    WHERE a.object_key = o.key
+  );
+
+-- name: DeleteObject :exec
+DELETE FROM objects
+WHERE key = $1;
