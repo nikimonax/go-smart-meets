@@ -38,7 +38,8 @@ func mapUseCaseError(err error) error {
 	// has not been processed to the required state yet.
 	case errors.Is(err, usecase.ErrNoAudio),
 		errors.Is(err, usecase.ErrNoTranscription),
-		errors.Is(err, domain.ErrMeetingNotFailed):
+		errors.Is(err, domain.ErrMeetingNotFailed),
+		errors.Is(err, domain.ErrMeetingProcessing):
 		return status.Error(codes.FailedPrecondition, err.Error())
 
 	// ResourceExhausted: the upload is larger than the configured limit.

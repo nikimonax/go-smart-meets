@@ -35,6 +35,10 @@ func (usecase *DeleteMeetingUseCase) Execute(
 			return err
 		}
 
+		if err := meeting.CanBeDeleted(); err != nil {
+			return err
+		}
+
 		for _, metadata := range meeting.Attachments.Iter() {
 			keys = append(keys, metadata.Key)
 		}

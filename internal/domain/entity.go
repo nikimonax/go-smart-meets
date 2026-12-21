@@ -194,6 +194,14 @@ func (meeting *Meeting) RetryProcess() error {
 	return nil
 }
 
+func (meeting *Meeting) CanBeDeleted() error {
+	if meeting.Status.State == MeetingProcessing {
+		return ErrMeetingProcessing
+	}
+
+	return nil
+}
+
 const defaultMeetingNameLayout = "2006-01-02 15:04"
 
 func DefaultMeetingName(t time.Time) string {

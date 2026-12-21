@@ -446,6 +446,36 @@ func TestDeleteMeetingUseCase(t *testing.T) {
 		}
 	})
 
+	t.Run("a processing meeting cannot be deleted", func(t *testing.T) {
+		t.Parallel()
+
+		meeting, meetings := newMeeting()
+		meeting.StartProcess(domain.MeetingProcessTranscribeStep)
+
+		objects := newFakeObjects()
+		uow := newFakeUow()
+		uow.meetings = meetings
+
+		usecase := NewDeleteMeetingUseCase(testLogger(), uow, objects)
+
+		err := usecase.Execute(t.Context(), dto.DeleteMeeting{
+			UserID:    user,
+			MeetingID: meeting.ID,
+		})
+
+		if !errors.Is(err, domain.ErrMeetingProcessing) {
+			t.Fatalf("Execute: %v, want %v", err, domain.ErrMeetingProcessing)
+		}
+
+		if _, ok := meetings.byID[meeting.ID]; !ok {
+			t.Error("the processing meeting row was removed")
+		}
+
+		if len(objects.deleted) != 0 {
+			t.Error("objects were deleted for a processing meeting")
+		}
+	})
+
 	t.Run("no access", func(t *testing.T) {
 		t.Parallel()
 

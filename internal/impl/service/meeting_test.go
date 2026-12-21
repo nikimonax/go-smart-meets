@@ -347,6 +347,26 @@ func TestMeetingServiceDeleteMeeting(t *testing.T) {
 
 		requireStatus(t, err, codes.NotFound)
 	})
+
+	t.Run("processing meeting is failed precondition", func(t *testing.T) {
+		deps := newMeetingDeps()
+
+		processing := domain.NewMeeting(user)
+		processing.StartProcess(domain.MeetingProcessTranscribeStep)
+
+		deps.meetings.GetForUserFunc = func(context.Context, domain.MeetingID, domain.UserID) (*domain.Meeting, error) {
+			clone := *processing
+
+			return &clone, nil
+		}
+
+		_, err := deps.service().
+			DeleteMeeting(authCtx(user), meetingv1.DeleteMeetingRequest_builder{
+				MeetingId: processing.ID.String(),
+			}.Build())
+
+		requireStatus(t, err, codes.FailedPrecondition)
+	})
 }
 
 func TestMeetingServiceListMeetings(t *testing.T) {

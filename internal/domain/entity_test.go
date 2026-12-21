@@ -284,6 +284,34 @@ func TestMeetingRetryProcess(t *testing.T) {
 	})
 }
 
+func TestMeetingCanBeDeleted(t *testing.T) {
+	t.Parallel()
+
+	meeting := NewMeeting(NewUserID())
+
+	if err := meeting.CanBeDeleted(); err != nil {
+		t.Errorf("CanBeDeleted on a fresh meeting: %v, want nil", err)
+	}
+
+	meeting.StartProcess(MeetingProcessTranscribeStep)
+
+	if err := meeting.CanBeDeleted(); !errors.Is(err, ErrMeetingProcessing) {
+		t.Errorf("CanBeDeleted while processing: %v, want %v", err, ErrMeetingProcessing)
+	}
+
+	meeting.FailProcess(errors.New("boom"), true)
+
+	if err := meeting.CanBeDeleted(); err != nil {
+		t.Errorf("CanBeDeleted on a failed meeting: %v, want nil", err)
+	}
+
+	meeting.CompleteProcess()
+
+	if err := meeting.CanBeDeleted(); err != nil {
+		t.Errorf("CanBeDeleted on a completed meeting: %v, want nil", err)
+	}
+}
+
 func TestMeetingRename(t *testing.T) {
 	t.Parallel()
 

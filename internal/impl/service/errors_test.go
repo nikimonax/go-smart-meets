@@ -33,6 +33,7 @@ func TestMapUseCaseError(t *testing.T) {
 		{"no audio", usecase.ErrNoAudio, codes.FailedPrecondition},
 		{"no transcription", usecase.ErrNoTranscription, codes.FailedPrecondition},
 		{"meeting not failed", domain.ErrMeetingNotFailed, codes.FailedPrecondition},
+		{"meeting processing", domain.ErrMeetingProcessing, codes.FailedPrecondition},
 		{"upload too large", helper.ErrUploadTooLarge, codes.ResourceExhausted},
 		{"weak password", usecase.ErrWeakPassword, codes.InvalidArgument},
 		{"empty question", usecase.ErrEmptyQuestion, codes.InvalidArgument},
