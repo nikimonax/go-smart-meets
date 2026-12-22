@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 
@@ -32,6 +33,7 @@ func main() {
 	cfg, err := config.LoadConfig(options.Config)
 
 	if err != nil {
+		err = fmt.Errorf("failed load config %s: %w", options.Config, err)
 		kctx.FatalIfErrorf(err)
 	}
 

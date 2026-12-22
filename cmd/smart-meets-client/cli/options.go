@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"fmt"
+
 	"github.com/alecthomas/kong"
 
 	"github.com/nikimonax/go-smart-meets/internal/client/config"
@@ -24,7 +26,13 @@ type Options struct {
 	Version kong.VersionFlag `help:"show version and exit"`
 }
 
-func (opts *Options) LoadConfig() (*config.Config, error) {
+func (opts *Options) LoadConfig() (cfg *config.Config, err error) {
+	defer func() {
+		if err != nil {
+			err = fmt.Errorf("load client config: %w", err)
+		}
+	}()
+
 	if opts.Config != "" {
 		return config.LoadConfig(opts.Config)
 	}

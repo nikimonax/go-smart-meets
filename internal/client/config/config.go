@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/tls"
 	_ "embed"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -122,6 +123,12 @@ func EnsureConfig(filePath string) (*Config, error) {
 	if err := os.WriteFile(filePath, defaultConfig, 0644); err != nil {
 		return nil, err
 	}
+
+	fmt.Fprintf(
+		os.Stderr,
+		"note: default config created at %s, review it before use.\n",
+		filePath,
+	)
 
 	return LoadConfig(filePath)
 }
