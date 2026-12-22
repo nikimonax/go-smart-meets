@@ -16,6 +16,8 @@ import (
 
 	"uuid"
 
+	"slices"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -308,16 +310,12 @@ func TestPgxMeetingRepository(t *testing.T) {
 	// the meeting shows up in the owner's list
 	infos, err := repo.List(ctx, owner.ID)
 	require.NoError(t, err)
-	var found *domain.MeetingInfo
-	for _, info := range infos {
-		if info.ID == meeting.ID {
-			found = info
-			break
-		}
-	}
-	require.NotNil(t, found, "meeting in list")
-	assert.Equal(t, meeting.Name, found.Name)
-	assert.Equal(t, owner.ID, found.CreatedBy)
+	found := slices.IndexFunc(infos, func(info *domain.MeetingInfo) bool {
+		return info.ID == meeting.ID
+	})
+	require.NotEqual(t, -1, found, "meeting in list")
+	assert.Equal(t, meeting.Name, infos[found].Name)
+	assert.Equal(t, owner.ID, infos[found].CreatedBy)
 }
 
 func TestPgxMeetingRepositorySave(t *testing.T) {

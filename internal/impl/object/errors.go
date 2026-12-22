@@ -12,8 +12,7 @@ import (
 // a missing object or bucket becomes [interfaces.ErrNotFound], any
 // other error is returned unchanged.
 func mapError(err error) error {
-	var apiErr smithy.APIError
-	if errors.As(err, &apiErr) &&
+	if apiErr, ok := errors.AsType[smithy.APIError](err); ok &&
 		(apiErr.ErrorCode() == "NoSuchKey" || apiErr.ErrorCode() == "NotFound") {
 		return interfaces.ErrNotFound
 	}

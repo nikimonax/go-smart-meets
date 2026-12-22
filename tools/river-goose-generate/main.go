@@ -554,7 +554,7 @@ func parseVersions(s string) (map[int]bool, error) {
 		return versions, nil
 	}
 
-	for _, part := range strings.Split(s, ",") {
+	for part := range strings.SplitSeq(s, ",") {
 		version, err := strconv.Atoi(strings.TrimSpace(part))
 		if err != nil {
 			return nil, fmt.Errorf("error parsing excluded version %q: %w", part, err)

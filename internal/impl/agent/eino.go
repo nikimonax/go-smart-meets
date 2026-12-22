@@ -301,9 +301,7 @@ func (tools *meetingTools) searchTranscription(
 		return "no matches found", nil
 	}
 
-	if len(matches) > maxSearchMatches {
-		matches = matches[:maxSearchMatches]
-	}
+	matches = matches[:min(len(matches), maxSearchMatches)]
 
 	var builder strings.Builder
 

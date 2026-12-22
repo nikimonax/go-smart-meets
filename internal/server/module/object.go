@@ -54,7 +54,7 @@ func provideS3Client(
 		o.UsePathStyle = cfg.S3.UsePathStyle
 		o.Logger = logging.LoggerFunc(func(
 			classification logging.Classification,
-			format string, v ...interface{},
+			format string, v ...any,
 		) {
 			msg := fmt.Sprintf(format, v...)
 			switch classification {

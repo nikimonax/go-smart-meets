@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -345,9 +346,7 @@ func (meetings *fakeMeetings) Delete(_ context.Context, id domain.MeetingID) err
 }
 
 func (meetings *fakeMeetings) commit() {
-	for id, meeting := range meetings.pending {
-		meetings.byID[id] = meeting
-	}
+	maps.Copy(meetings.byID, meetings.pending)
 
 	for id := range meetings.deleted {
 		delete(meetings.byID, id)
@@ -439,9 +438,7 @@ func (uploads *fakeUploads) Delete(_ context.Context, id domain.UploadID) error 
 }
 
 func (uploads *fakeUploads) commit() {
-	for id, upload := range uploads.pending {
-		uploads.byID[id] = upload
-	}
+	maps.Copy(uploads.byID, uploads.pending)
 
 	uploads.pending = make(map[domain.UploadID]*domain.ObjectUpload)
 }

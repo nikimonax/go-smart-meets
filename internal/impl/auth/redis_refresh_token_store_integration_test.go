@@ -27,11 +27,55 @@ import (
 	"github.com/nikimonax/go-smart-meets/internal/impl/auth"
 )
 
-var (
-	redisOnce   sync.Once
-	redisClient *redis.Client
-	redisError  error
-)
+var newSharedClient = sync.OnceValues(func() (*redis.Client, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	container, err := testcontainers.GenericContainer(
+		ctx,
+		testcontainers.GenericContainerRequest{
+			ContainerRequest: testcontainers.ContainerRequest{
+				Image:        "valkey/valkey:9.2-alpine3.24",
+				ExposedPorts: []string{"6379/tcp"},
+				WaitingFor:   wait.ForListeningPort("6379/tcp"),
+			},
+			Started: true,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("start valkey container: %w", err)
+	}
+
+	host, err := container.Host(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("valkey host: %w", err)
+	}
+
+	port, err := container.MappedPort(ctx, "6379/tcp")
+	if err != nil {
+		return nil, fmt.Errorf("valkey port: %w", err)
+	}
+
+	client := redis.NewClient(&redis.Options{
+		Addr: fmt.Sprintf("%s:%s", host, port.Port()),
+	})
+
+	// the container reports the listening port before it accepts
+	// queries
+	for {
+		if err := client.Ping(ctx).Err(); err == nil {
+			break
+		}
+
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("valkey ready: %w", ctx.Err())
+		}
+
+		time.Sleep(500 * time.Millisecond)
+	}
+
+	return client, nil
+})
 
 // newClient lazily starts a shared valkey container and hands out a client.
 func newClient(t *testing.T) *redis.Client {
@@ -39,65 +83,13 @@ func newClient(t *testing.T) *redis.Client {
 
 	testcontainers.SkipIfProviderIsNotHealthy(t)
 
-	redisOnce.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
+	client, err := newSharedClient()
 
-		container, err := testcontainers.GenericContainer(
-			ctx,
-			testcontainers.GenericContainerRequest{
-				ContainerRequest: testcontainers.ContainerRequest{
-					Image:        "valkey/valkey:9.2-alpine3.24",
-					ExposedPorts: []string{"6379/tcp"},
-					WaitingFor:   wait.ForListeningPort("6379/tcp"),
-				},
-				Started: true,
-			},
-		)
-		if err != nil {
-			redisError = fmt.Errorf("start valkey container: %w", err)
-			return
-		}
-
-		host, err := container.Host(ctx)
-		if err != nil {
-			redisError = fmt.Errorf("valkey host: %w", err)
-			return
-		}
-
-		port, err := container.MappedPort(ctx, "6379/tcp")
-		if err != nil {
-			redisError = fmt.Errorf("valkey port: %w", err)
-			return
-		}
-
-		client := redis.NewClient(&redis.Options{
-			Addr: fmt.Sprintf("%s:%s", host, port.Port()),
-		})
-
-		// the container reports the listening port before it accepts
-		// queries
-		for {
-			if err := client.Ping(ctx).Err(); err == nil {
-				break
-			}
-
-			if ctx.Err() != nil {
-				redisError = fmt.Errorf("valkey ready: %w", ctx.Err())
-				return
-			}
-
-			time.Sleep(500 * time.Millisecond)
-		}
-
-		redisClient = client
-	})
-
-	if redisError != nil {
-		t.Fatalf("valkey setup failed: %v", redisError)
+	if err != nil {
+		t.Fatalf("valkey setup failed: %v", err)
 	}
 
-	return redisClient
+	return client
 }
 
 // rawKey reproduces the storage key for a token, so the tests can inspect
@@ -198,18 +190,14 @@ func TestRedisRefreshTokenStoreTakeIsAtomic(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for range racers {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			id, err := store.Take(ctx, token)
 			if err != nil {
 				results <- err
 			} else {
 				winners <- id
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

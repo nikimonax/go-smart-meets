@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -98,9 +99,7 @@ func (store *fakeUploadStore) Save(_ context.Context, upload *domain.ObjectUploa
 }
 
 func (store *fakeUploadStore) commit() {
-	for id, upload := range store.pending {
-		store.byID[id] = upload
-	}
+	maps.Copy(store.byID, store.pending)
 
 	store.pending = make(map[domain.UploadID]*domain.ObjectUpload)
 }
@@ -203,9 +202,7 @@ func (store *fakeMeetingStore) Save(_ context.Context, meeting *domain.Meeting) 
 }
 
 func (store *fakeMeetingStore) commit() {
-	for id, meeting := range store.pending {
-		store.byID[id] = meeting
-	}
+	maps.Copy(store.byID, store.pending)
 
 	store.pending = make(map[domain.MeetingID]*domain.Meeting)
 }
