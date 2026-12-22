@@ -26,7 +26,7 @@ func (cmd *Register) Run(ctx context.Context, c *client.Client) error {
 	password, err := readPassword("Enter new user password: ")
 
 	if err != nil {
-		return err
+		return fmt.Errorf("read password: %w", err)
 	}
 
 	if password == "" {
@@ -36,7 +36,7 @@ func (cmd *Register) Run(ctx context.Context, c *client.Client) error {
 	userID, err := c.User().Register(ctx, cmd.Username, password)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("register user: %w", err)
 	}
 
 	fmt.Println(userID)
@@ -52,7 +52,7 @@ func (cmd *Login) Run(ctx context.Context, c *client.Client) error {
 	password, err := readPassword("Enter password: ")
 
 	if err != nil {
-		return err
+		return fmt.Errorf("read password: %w", err)
 	}
 
 	if password == "" {
@@ -62,7 +62,7 @@ func (cmd *Login) Run(ctx context.Context, c *client.Client) error {
 	tokens, err := c.User().Login(ctx, cmd.Username, password)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("login: %w", err)
 	}
 
 	if err := c.Tokens().Save(
@@ -88,7 +88,7 @@ func (cmd *Logout) Run(ctx context.Context, c *client.Client) error {
 			return errors.New("not logged in")
 		}
 
-		return err
+		return fmt.Errorf("load tokens from keyring: %w", err)
 	}
 
 	if err := c.User().Logout(ctx, tokens.RefreshToken); err != nil {
@@ -119,20 +119,20 @@ func (cmd *Load) Run(ctx context.Context, c *client.Client) (err error) {
 	file, err := os.OpenFile(cmd.Path, os.O_RDONLY, 0)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("open file %s: %w", cmd.Path, err)
 	}
 
 	defer func() { err = errors.Join(err, file.Close()) }()
 
 	hasher := sha256.New()
 	if _, err := io.Copy(hasher, file); err != nil {
-		return err
+		return fmt.Errorf("hash file: %w", err)
 	}
 
 	checksum := hex.EncodeToString(hasher.Sum(nil))
 
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return err
+		return fmt.Errorf("seek file: %w", err)
 	}
 
 	meetingID, err := c.Meeting().UploadAudio(
@@ -143,7 +143,7 @@ func (cmd *Load) Run(ctx context.Context, c *client.Client) (err error) {
 	)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("upload audio: %w", err)
 	}
 
 	fmt.Println(meetingID)
@@ -157,7 +157,7 @@ func (cmd *List) Run(ctx context.Context, c *client.Client) error {
 	meetings, err := c.Meeting().List(ctx)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("list meetings: %w", err)
 	}
 
 	return printMeetings(meetings)
@@ -171,19 +171,19 @@ func (cmd *Status) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	status, err := c.Meeting().Status(ctx, meetingID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("get meeting status: %w", err)
 	}
 
 	content, err := json.MarshalIndent(status, "", "  ")
 
 	if err != nil {
-		return err
+		return fmt.Errorf("encode meeting status: %w", err)
 	}
 
 	fmt.Println(string(content))
@@ -199,11 +199,11 @@ func (cmd *Retry) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	if err := c.Meeting().Retry(ctx, meetingID); err != nil {
-		return err
+		return fmt.Errorf("retry meeting %s: %w", meetingID, err)
 	}
 
 	fmt.Printf("meeting %s processing retry scheduled\n", meetingID)
@@ -219,11 +219,11 @@ func (cmd *Delete) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	if err := c.Meeting().Delete(ctx, meetingID); err != nil {
-		return err
+		return fmt.Errorf("delete meeting %s: %w", meetingID, err)
 	}
 
 	fmt.Printf("meeting %s deleted\n", meetingID)
@@ -240,7 +240,7 @@ func (cmd *Get) Run(ctx context.Context, c *client.Client) (err error) {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	metadata, reader, err := c.Meeting().GetAttachment(
@@ -250,7 +250,7 @@ func (cmd *Get) Run(ctx context.Context, c *client.Client) (err error) {
 	)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("get meeting %s attachment: %w", meetingID, err)
 	}
 
 	defer func() { err = errors.Join(err, reader.Close()) }()
@@ -258,7 +258,7 @@ func (cmd *Get) Run(ctx context.Context, c *client.Client) (err error) {
 	fmt.Fprintf(os.Stderr, "content-type: %s\n", metadata.ContentType)
 
 	if _, err := io.Copy(os.Stdout, reader); err != nil {
-		return err
+		return fmt.Errorf("copy attachment to stdout: %w", err)
 	}
 
 	fmt.Fprintln(os.Stderr)
@@ -276,7 +276,7 @@ func (cmd *Find) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	matches, err := c.Meeting().Find(
@@ -287,7 +287,7 @@ func (cmd *Find) Run(ctx context.Context, c *client.Client) error {
 	)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("find in meeting %s attachment: %w", meetingID, err)
 	}
 
 	return printMatches(matches)
@@ -302,13 +302,13 @@ func (cmd *Chat) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("parse meeting id %q: %w", cmd.ID, err)
 	}
 
 	answer, err := c.Meeting().Chat(ctx, meetingID, cmd.Question)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("chat about meeting %s: %w", meetingID, err)
 	}
 
 	fmt.Println(answer)
