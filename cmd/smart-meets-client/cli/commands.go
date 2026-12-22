@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,6 +19,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
+	"github.com/nikimonax/go-smart-meets/internal/client"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
 )
@@ -26,7 +28,7 @@ type Register struct {
 	Username string `arg:"" help:"username for registration"`
 }
 
-func (cmd *Register) Run(ctx *Context) error {
+func (cmd *Register) Run(ctx context.Context, c *client.Client) error {
 	fmt.Print("Enter new user password: ")
 
 	passwordRaw, err := term.ReadPassword(int(os.Stdin.Fd()))
@@ -43,7 +45,7 @@ func (cmd *Register) Run(ctx *Context) error {
 		return errors.New("password is empty")
 	}
 
-	userID, err := ctx.User().Register(ctx, cmd.Username, password)
+	userID, err := c.User().Register(ctx, cmd.Username, password)
 
 	if err != nil {
 		return err
@@ -58,7 +60,7 @@ type Login struct {
 	Username string `arg:"" help:"username to login as"`
 }
 
-func (cmd *Login) Run(ctx *Context) error {
+func (cmd *Login) Run(ctx context.Context, c *client.Client) error {
 	fmt.Print("Enter password: ")
 
 	passwordRaw, err := term.ReadPassword(int(os.Stdin.Fd()))
@@ -75,13 +77,13 @@ func (cmd *Login) Run(ctx *Context) error {
 		return errors.New("password is empty")
 	}
 
-	tokens, err := ctx.User().Login(ctx, cmd.Username, password)
+	tokens, err := c.User().Login(ctx, cmd.Username, password)
 
 	if err != nil {
 		return err
 	}
 
-	if err := ctx.Tokens().Save(
+	if err := c.Tokens().Save(
 		cmd.Username,
 		tokens.AccessToken,
 		tokens.RefreshToken,
@@ -96,8 +98,8 @@ func (cmd *Login) Run(ctx *Context) error {
 
 type Logout struct{}
 
-func (cmd *Logout) Run(ctx *Context) error {
-	tokens, err := ctx.Tokens().Load()
+func (cmd *Logout) Run(ctx context.Context, c *client.Client) error {
+	tokens, err := c.Tokens().Load()
 
 	if err != nil {
 		if errors.Is(err, service.ErrNotLoggedIn) {
@@ -107,11 +109,11 @@ func (cmd *Logout) Run(ctx *Context) error {
 		return err
 	}
 
-	if err := ctx.User().Logout(ctx, tokens.RefreshToken); err != nil {
+	if err := c.User().Logout(ctx, tokens.RefreshToken); err != nil {
 		fmt.Fprintf(os.Stderr, "warning: revoke refresh token: %v\n", err)
 	}
 
-	if err := ctx.Tokens().Delete(); err != nil {
+	if err := c.Tokens().Delete(); err != nil {
 		return fmt.Errorf("delete tokens from keyring: %w", err)
 	}
 
@@ -124,7 +126,7 @@ type Load struct {
 	Path string `arg:"" type:"existingfile" help:"audio file to process"`
 }
 
-func (cmd *Load) Run(ctx *Context) (err error) {
+func (cmd *Load) Run(ctx context.Context, c *client.Client) (err error) {
 	ext := filepath.Ext(cmd.Path)
 	mimeType := mime.TypeByExtension(ext)
 
@@ -151,7 +153,7 @@ func (cmd *Load) Run(ctx *Context) (err error) {
 		return err
 	}
 
-	meetingID, err := ctx.Meeting().UploadAudio(
+	meetingID, err := c.Meeting().UploadAudio(
 		ctx,
 		mimeType,
 		file,
@@ -169,8 +171,8 @@ func (cmd *Load) Run(ctx *Context) (err error) {
 
 type List struct{}
 
-func (cmd *List) Run(ctx *Context) error {
-	meetings, err := ctx.Meeting().List(ctx)
+func (cmd *List) Run(ctx context.Context, c *client.Client) error {
+	meetings, err := c.Meeting().List(ctx)
 
 	if err != nil {
 		return err
@@ -201,14 +203,14 @@ type Status struct {
 	ID string `arg:"" help:"meeting ID"`
 }
 
-func (cmd *Status) Run(ctx *Context) error {
+func (cmd *Status) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	status, err := ctx.Meeting().Status(ctx, meetingID)
+	status, err := c.Meeting().Status(ctx, meetingID)
 
 	if err != nil {
 		return err
@@ -229,14 +231,14 @@ type Retry struct {
 	ID string `arg:"" help:"meeting ID"`
 }
 
-func (cmd *Retry) Run(ctx *Context) error {
+func (cmd *Retry) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	if err := ctx.Meeting().Retry(ctx, meetingID); err != nil {
+	if err := c.Meeting().Retry(ctx, meetingID); err != nil {
 		return err
 	}
 
@@ -249,14 +251,14 @@ type Delete struct {
 	ID string `arg:"" help:"meeting ID"`
 }
 
-func (cmd *Delete) Run(ctx *Context) error {
+func (cmd *Delete) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	if err := ctx.Meeting().Delete(ctx, meetingID); err != nil {
+	if err := c.Meeting().Delete(ctx, meetingID); err != nil {
 		return err
 	}
 
@@ -270,14 +272,14 @@ type Get struct {
 	Kind string `       help:"attachment kind" default:"transcription" enum:"transcription,summary"`
 }
 
-func (cmd *Get) Run(ctx *Context) (err error) {
+func (cmd *Get) Run(ctx context.Context, c *client.Client) (err error) {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	metadata, reader, err := ctx.Meeting().GetAttachment(
+	metadata, reader, err := c.Meeting().GetAttachment(
 		ctx,
 		meetingID,
 		domain.AttachmentKind(cmd.Kind),
@@ -306,14 +308,14 @@ type Find struct {
 	Kind  string `       help:"attachment kind"   default:"transcription" enum:"transcription,summary"`
 }
 
-func (cmd *Find) Run(ctx *Context) error {
+func (cmd *Find) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	matches, err := ctx.Meeting().Find(
+	matches, err := c.Meeting().Find(
 		ctx,
 		meetingID,
 		domain.AttachmentKind(cmd.Kind),
@@ -376,14 +378,14 @@ type Chat struct {
 	Question string `arg:"" help:"question about the meeting"`
 }
 
-func (cmd *Chat) Run(ctx *Context) error {
+func (cmd *Chat) Run(ctx context.Context, c *client.Client) error {
 	meetingID, err := uuid.Parse(cmd.ID)
 
 	if err != nil {
 		return err
 	}
 
-	answer, err := ctx.Meeting().Chat(ctx, meetingID, cmd.Question)
+	answer, err := c.Meeting().Chat(ctx, meetingID, cmd.Question)
 
 	if err != nil {
 		return err

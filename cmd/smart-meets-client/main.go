@@ -43,9 +43,10 @@ func main() {
 
 	defer cancel()
 
-	ctx = &cli.Context{Context: ctx, Client: c}
+	kctx.BindTo(ctx, (*context.Context)(nil))
+	kctx.Bind(c)
 
-	if err := kctx.Run(ctx); err != nil {
+	if err := kctx.Run(); err != nil {
 		kctx.FatalIfErrorf(err)
 	}
 }
