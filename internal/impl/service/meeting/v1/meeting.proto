@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package meeting.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message FileMetadata {
+  string mime_type = 1;
+
+  optional string file_name = 2;
+  optional string checksum_sha256 = 3;
+}
+
+message UploadAudioRequest {
+  oneof payload {
+    FileMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message UploadAudioResponse {
+  string meeting_id = 1;
+}
+
+message GetMeetingStatusRequest {
+  string meeting_id = 1;
+}
+
+message GetMeetingStatusResponse {
+  string state = 1;
+  string step = 2;
+  int32 attempt = 3;
+  string last_error = 4;
+}
+
+message RetryMeetingRequest {
+  string meeting_id = 1;
+}
+
+message RetryMeetingResponse {}
+
+message DeleteMeetingRequest {
+  string meeting_id = 1;
+}
+
+message DeleteMeetingResponse {}
+
+message GetMeetingAttachmentRequest {
+  string meeting_id = 1;
+  string kind = 2;
+}
+
+message GetMeetingAttachmentResponse {
+  oneof payload {
+    FileMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message FindMeetingAttachmentRequest {
+  string meeting_id = 1;
+  string kind = 2;
+  string query = 3;
+}
+
+message Span {
+  int32 start = 1;
+  int32 end = 2;
+}
+
+message Match {
+  int32 line_number = 1;
+  string snippet = 2;
+  float score = 3;
+  repeated Span spans = 4;
+}
+
+message FindMeetingAttachmentResponse {
+  Match match = 1;
+}
+
+message MeetingInfo {
+  string meeting_id = 1;
+  string name = 2;
+  string created_by = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListMeetingsRequest {}
+
+message ListMeetingsResponse {
+  repeated MeetingInfo meetings = 1;
+}
+
+message ChatRequest {
+  string meeting_id = 1;
+  string question = 2;
+}
+
+message ChatResponse {
+  string answer = 1;
+}
+
+service MeetingService {
+  rpc UploadAudio(stream UploadAudioRequest) returns (UploadAudioResponse);
+  rpc GetMeetingStatus(GetMeetingStatusRequest) returns (GetMeetingStatusResponse);
+  rpc RetryMeeting(RetryMeetingRequest) returns (RetryMeetingResponse);
+  rpc DeleteMeeting(DeleteMeetingRequest) returns (DeleteMeetingResponse);
+  rpc GetMeetingAttachment(GetMeetingAttachmentRequest) returns (stream GetMeetingAttachmentResponse);
+  rpc ListMeetings(ListMeetingsRequest) returns (ListMeetingsResponse);
+  rpc FindMeetingAttachment(FindMeetingAttachmentRequest) returns (stream FindMeetingAttachmentResponse);
+  rpc Chat(ChatRequest) returns (ChatResponse);
+}

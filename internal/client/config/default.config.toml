@@ -1,0 +1,20 @@
+# smart-meets client configuration.
+#
+# NOTE: if this file was auto-created on first run, it contains defaults —
+# review it before use. At minimum, point [server].address to your
+# smart-meets server and enable [server.tls] if the server uses TLS.
+
+[server]
+# Address of the smart-meets server in "host:port" format.
+address = "localhost:8081"
+
+[server.tls]
+# Use TLS for the connection to the server.
+enabled = false
+# Skip TLS certificate verification (useful for self-signed certificates).
+# Only for trusted networks — never enable in production.
+insecure = false
+
+[auth]
+# How long before access token expiry the client proactively refreshes it.
+expiry_margin = "30s"

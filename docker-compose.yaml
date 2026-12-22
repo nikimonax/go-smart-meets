@@ -1,0 +1,72 @@
+services:
+  # connect url
+  # postgres://postgres:postgres@localhost:5432/postgres
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    ports:
+      - ${DATABASE_PORT:?}:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - TZ
+      - POSTGRES_USER=${DATABASE_USER:?}
+      - POSTGRES_PASSWORD=${DATABASE_PASS:?}
+      - POSTGRES_DB=${DATABASE_NAME:?}
+      - PGDATA=/var/lib/postgresql/data
+
+  # https://docs.rustfs.com/en/installation/container/docker
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    ports:
+      - ${RUSTFS_PORT:?}:9000
+      - ${RUSTFS_CONSOLE_ADDRESS:?}:9001
+    volumes:
+      - rustfs_data:/data
+    environment:
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:?}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:?}
+
+  # https://hub.docker.com/r/valkey/valkey
+  valkey:
+    image: valkey/valkey:9.2-alpine3.24
+    restart: unless-stopped
+    ports:
+      - ${VALKEY_PORT:?}:6379
+    command: >
+      valkey-server
+      --requirepass ${VALKEY_PASSWORD:?}
+      --appendonly yes
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "${VALKEY_PASSWORD:?}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # https://valkey-admin.valkey.io/deployment/docker/
+  valkey-admin:
+    image: valkey/valkey-admin:1.4.0
+    depends_on:
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - ${VALKEY_ADMIN_PORT:?}:8080
+    environment:
+      - DEPLOYMENT_MODE=Web
+      - VALKEY_HOST=valkey
+      - VALKEY_PORT=6379
+      - VALKEY_TLS=false
+      - VALKEY_AUTH_TYPE=password
+      - VALKEY_USERNAME=
+      - VALKEY_PASSWORD=${VALKEY_PASSWORD:?}
+
+
+volumes:
+  postgres_data:
+  rustfs_data:
+  valkey_data:

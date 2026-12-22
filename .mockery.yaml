@@ -1,0 +1,27 @@
+# Mocks are generated in the shared `mock` package under internal/testing;
+# `make mocks` regenerates them.
+template: matryer
+
+packages:
+  github.com/nikimonax/go-smart-meets/internal/app/interfaces:
+    config:
+      dir: "internal/testing/mock"
+      filename: "mocks_moq.go"
+      pkgname: "mock"
+      structname: "Moq{{.InterfaceName}}"
+    interfaces:
+      Background:
+      ContentTypeDetector:
+      MeetingAgentClient:
+      MeetingRepository:
+      ObjectRepository:
+      ObjectStorage:
+      PasswordSecurity:
+      RefreshTokenStore:
+      SearchStrategy:
+      SummaryClient:
+      TokenIssuer:
+      SpeechClient:
+      UnitOfWork:
+      UploadRepository:
+      UserRepository:

@@ -1,0 +1,75 @@
+# Available models:
+
+# - tiny.en
+# - tiny
+# - base.en
+# - base
+# - small.en
+# - small
+# - medium.en
+# - medium
+# - large-v1
+# - large-v2
+# - large-v3
+# - large-v3-turbo
+
+# Model    Disk      Mem
+# tiny    75 MiB   ~273 MB
+# base    142 MiB  ~388 MB
+# small   466 MiB  ~852 MB
+# medium  1.5 GiB  ~2.1 GB
+# large   2.9 GiB  ~3.9 GB
+
+services:
+  # https://github.com/ggml-org/whisper.cpp#docker
+  whisper-init:
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    restart: "no"
+    volumes:
+      - whisper_data:/models
+    command:
+      - ./models/download-ggml-model.sh ${WHISPER_MODEL:?} /models
+
+  whisper-server:
+    image: ghcr.io/ggml-org/whisper.cpp:main-vulkan
+    # image: ghcr.io/ggml-org/whisper.cpp:main-cuda
+    depends_on:
+      whisper-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      # curl -v http://127.0.0.1:8080/inference \
+      #   -F "file=@${AUDIO_PATH}/jfk.wav" \
+      #   -F 'response_format=json'
+      - ${WHISPER_PORT:?}:8080
+    volumes:
+      - whisper_data:/models
+    entrypoint: []
+    command: >
+      whisper-server
+      --host 0.0.0.0
+      --port 8080
+      -m /models/ggml-${WHISPER_MODEL:?}.bin
+      --flash-attn
+    #  --convert # uses ffmpeg to convert audio
+    # -- vulkan -- #
+    devices:
+      - /dev/dri:/dev/dri
+    # -- nvidia -- #
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    # environment:
+    #   - NVIDIA_VISIBLE_DEVICES=all
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  whisper_data:
