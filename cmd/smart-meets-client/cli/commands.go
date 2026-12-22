@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -180,13 +182,16 @@ func (cmd *Status) Run(ctx context.Context, c *client.Client) error {
 		return fmt.Errorf("get meeting status: %w", err)
 	}
 
-	content, err := json.MarshalIndent(status, "", "  ")
+	var content bytes.Buffer
 
-	if err != nil {
+	enc := jsontext.NewEncoder(&content, jsontext.WithIndent("  "))
+
+	if err := json.MarshalEncode(enc, status); err != nil {
 		return fmt.Errorf("encode meeting status: %w", err)
 	}
 
-	fmt.Println(string(content))
+	// the encoder terminates the top-level value with a newline itself
+	fmt.Print(content.String())
 
 	return nil
 }

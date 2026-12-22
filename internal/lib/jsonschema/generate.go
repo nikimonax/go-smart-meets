@@ -1,7 +1,8 @@
 package jsonschema
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"reflect"
 
 	"github.com/invopop/jsonschema"
@@ -21,7 +22,7 @@ func Generate[T any]() (map[string]any, error) {
 		return nil, err
 	}
 
-	var raw map[string]json.RawMessage
+	var raw map[string]jsontext.Value
 
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, err
