@@ -55,8 +55,9 @@ func TestGrepSearchStrategyUnicodeSpans(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, matches, 1)
 
-	// spans count runes, not bytes
-	assert.Equal(t, []dto.Span{{Start: 7, End: 10}}, matches[0].Spans)
+	// spans are byte offsets: "привет " is 13 bytes (6 Cyrillic letters + space, 2 bytes each),
+	// "мир" is 6 bytes
+	assert.Equal(t, []dto.Span{{Start: 13, End: 19}}, matches[0].Spans)
 }
 
 func TestGrepSearchStrategyNoMatches(t *testing.T) {

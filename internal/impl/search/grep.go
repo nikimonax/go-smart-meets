@@ -5,7 +5,6 @@ import (
 	"context"
 	"io"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 )
@@ -82,8 +81,8 @@ func occurrences(line, query string) []dto.Span {
 		start := len(line) - len(rest) + index
 
 		spans = append(spans, dto.Span{
-			Start: utf8.RuneCountInString(line[:start]),
-			End:   utf8.RuneCountInString(line[:start+len(query)]),
+			Start: start,
+			End:   start + len(query),
 		})
 
 		rest = rest[index+len(query):]

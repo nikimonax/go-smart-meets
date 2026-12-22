@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -12,13 +11,8 @@ import (
 	"mime"
 	"os"
 	"path/filepath"
-	"time"
 	"uuid"
 
-	"github.com/olekukonko/tablewriter"
-	"golang.org/x/term"
-
-	"github.com/nikimonax/go-smart-meets/internal/app/dto"
 	"github.com/nikimonax/go-smart-meets/internal/client"
 	"github.com/nikimonax/go-smart-meets/internal/domain"
 	"github.com/nikimonax/go-smart-meets/internal/impl/service"
@@ -29,17 +23,11 @@ type Register struct {
 }
 
 func (cmd *Register) Run(ctx context.Context, c *client.Client) error {
-	fmt.Print("Enter new user password: ")
-
-	passwordRaw, err := term.ReadPassword(int(os.Stdin.Fd()))
-
-	fmt.Println() // new line
+	password, err := readPassword("Enter new user password: ")
 
 	if err != nil {
 		return err
 	}
-
-	password := string(passwordRaw)
 
 	if password == "" {
 		return errors.New("password is empty")
@@ -61,17 +49,11 @@ type Login struct {
 }
 
 func (cmd *Login) Run(ctx context.Context, c *client.Client) error {
-	fmt.Print("Enter password: ")
-
-	passwordRaw, err := term.ReadPassword(int(os.Stdin.Fd()))
-
-	fmt.Println() // new line
+	password, err := readPassword("Enter password: ")
 
 	if err != nil {
 		return err
 	}
-
-	password := string(passwordRaw)
 
 	if password == "" {
 		return errors.New("password is empty")
@@ -178,25 +160,7 @@ func (cmd *List) Run(ctx context.Context, c *client.Client) error {
 		return err
 	}
 
-	table := tablewriter.NewWriter(os.Stdout)
-
-	table.Header([]string{"ID", "Name", "Created At"})
-
-	for _, meeting := range meetings {
-		if err := table.Append([]string{
-			meeting.ID.String(),
-			meeting.Name,
-			meeting.CreatedAt.Format(time.RFC3339),
-		}); err != nil {
-			return err
-		}
-	}
-
-	if err := table.Render(); err != nil {
-		return err
-	}
-
-	return nil
+	return printMeetings(meetings)
 }
 
 type Status struct {
@@ -326,51 +290,7 @@ func (cmd *Find) Run(ctx context.Context, c *client.Client) error {
 		return err
 	}
 
-	out := bufio.NewWriter(os.Stdout)
-
-	defer func() { _ = out.Flush() }()
-
-	color := term.IsTerminal(int(os.Stdout.Fd()))
-
-	previous := 0
-
-	for _, match := range matches {
-		if previous != 0 && match.LineNumber != previous+1 {
-			fmt.Fprintln(out, "--")
-		}
-
-		previous = match.LineNumber
-
-		fmt.Fprintf(out, "%d:", match.LineNumber)
-		writeHighlighted(out, match, color)
-		fmt.Fprintln(out)
-	}
-
-	return nil
-}
-
-func writeHighlighted(out *bufio.Writer, match dto.Match, color bool) {
-	if !color || len(match.Spans) == 0 {
-		fmt.Fprint(out, match.Snippet)
-		return
-	}
-
-	runes := []rune(match.Snippet)
-
-	cursor := 0
-
-	for _, span := range match.Spans {
-		if span.Start < cursor || span.End > len(runes) || span.Start > span.End {
-			continue
-		}
-
-		fmt.Fprint(out, string(runes[cursor:span.Start]))
-		fmt.Fprintf(out, "\x1b[1m\x1b[31m%s\x1b[0m", string(runes[span.Start:span.End]))
-
-		cursor = span.End
-	}
-
-	fmt.Fprint(out, string(runes[cursor:]))
+	return printMatches(matches)
 }
 
 type Chat struct {
